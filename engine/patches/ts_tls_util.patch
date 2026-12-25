@@ -1,0 +1,24 @@
+diff -ru a/Cargo.toml b/Cargo.toml
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -53,7 +53,7 @@
+ 
+ [dependencies.tokio-rustls]
+ version = "0.26"
+-features = ["aws-lc-rs"]
++features = ["ring", "tls12"]
+ default-features = false
+ 
+ [dependencies.tracing]
+diff -ru a/src/insecure.rs b/src/insecure.rs
+--- a/src/insecure.rs
++++ b/src/insecure.rs
+@@ -72,7 +72,7 @@
+     }
+ 
+     fn supported_verify_schemes(&self) -> Vec<rustls::SignatureScheme> {
+-        rustls::crypto::aws_lc_rs::default_provider()
++        rustls::crypto::ring::default_provider()
+             .signature_verification_algorithms
+             .supported_schemes()
+     }

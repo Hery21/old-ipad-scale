@@ -1,0 +1,10 @@
+*.ipa
+*.deb
+*.dylib
+engine/target/
+engine/vendor/
+engine/out/
+engine/interop/target/
+engine/interop/work/
+.theos/
+packages/

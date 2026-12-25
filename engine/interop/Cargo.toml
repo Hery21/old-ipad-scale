@@ -1,0 +1,19 @@
+[package]
+name = "interop"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+tailscale = "=0.8.1"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "time", "io-util"] }
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+# Test only: plain-HTTP control server and self-signed relay. Never turn these on in ../Cargo.toml.
+ts_control = { version = "=0.8.1", features = ["insecure-keyfetch", "insecure-derp"] }
+
+[patch.crates-io]
+ring = { path = "../vendor/ring" }
+ts_tunnel = { path = "../vendor/ts_tunnel" }
+ts_tls_util = { path = "../vendor/ts_tls_util" }
+
+[workspace]

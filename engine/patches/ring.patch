@@ -1,0 +1,103 @@
+diff -ru a/build.rs b/build.rs
+--- a/build.rs
++++ b/build.rs
+@@ -202,6 +202,11 @@
+     },
+     AsmTarget {
+         oss: APPLE_ABI,
++        arch: ARM,
++        perlasm_format: "ios32",
++    },
++    AsmTarget {
++        oss: APPLE_ABI,
+         arch: X86_64,
+         perlasm_format: "macosx",
+     },
+diff -ru a/crypto/curve25519/asm/x25519-asm-arm.S b/crypto/curve25519/asm/x25519-asm-arm.S
+--- a/crypto/curve25519/asm/x25519-asm-arm.S
++++ b/crypto/curve25519/asm/x25519-asm-arm.S
+@@ -19,16 +19,15 @@
+ 
+ #include <ring-core/asm_base.h>
+ 
+-#if !defined(OPENSSL_NO_ASM) && defined(OPENSSL_ARM) && defined(__ELF__)
++#if !defined(OPENSSL_NO_ASM) && defined(OPENSSL_ARM) && (defined(__ELF__) || defined(__APPLE__))
++
+ 
+-.fpu neon
+ .text
+ .align 4
+ 
+-.global x25519_NEON
+-.hidden x25519_NEON
+-.type x25519_NEON, %function
+-x25519_NEON:
++.globl _x25519_NEON
++.private_extern _x25519_NEON
++_x25519_NEON:
+ vpush {q4,q5,q6,q7}
+ mov r12,sp
+ sub sp,sp,#736
+diff -ru a/crypto/poly1305/poly1305_arm_asm.S b/crypto/poly1305/poly1305_arm_asm.S
+--- a/crypto/poly1305/poly1305_arm_asm.S
++++ b/crypto/poly1305/poly1305_arm_asm.S
+@@ -1,6 +1,6 @@
+ #include <ring-core/asm_base.h>
+ 
+-#if !defined(OPENSSL_NO_ASM) && defined(OPENSSL_ARM) && defined(__ELF__)
++#if !defined(OPENSSL_NO_ASM) && defined(OPENSSL_ARM) && (defined(__ELF__) || defined(__APPLE__))
+ 
+ #pragma GCC diagnostic ignored "-Wlanguage-extension-token"
+ 
+@@ -52,7 +52,7 @@
+ # qhasm: reg128 caller_q7
+ 
+ # qhasm: startcode
+-.fpu neon
++
+ .text
+ 
+ # qhasm: reg128 r0
+@@ -157,10 +157,9 @@
+ 
+ # qhasm: qpushenter crypto_onetimeauth_poly1305_neon2_blocks
+ .align 4
+-.global openssl_poly1305_neon2_blocks
+-.hidden openssl_poly1305_neon2_blocks
+-.type openssl_poly1305_neon2_blocks STT_FUNC
+-openssl_poly1305_neon2_blocks:
++.globl _openssl_poly1305_neon2_blocks
++.private_extern _openssl_poly1305_neon2_blocks
++_openssl_poly1305_neon2_blocks:
+ vpush {q4,q5,q6,q7}
+ mov r12,sp
+ sub sp,sp,#192
+@@ -1616,10 +1615,9 @@
+ 
+ # qhasm: enter crypto_onetimeauth_poly1305_neon2_addmulmod
+ .align 2
+-.global openssl_poly1305_neon2_addmulmod
+-.hidden openssl_poly1305_neon2_addmulmod
+-.type openssl_poly1305_neon2_addmulmod STT_FUNC
+-openssl_poly1305_neon2_addmulmod:
++.globl _openssl_poly1305_neon2_addmulmod
++.private_extern _openssl_poly1305_neon2_addmulmod
++_openssl_poly1305_neon2_addmulmod:
+ sub sp,sp,#0
+ 
+ # qhasm: 				2x mask = 0xffffffff
+diff -ru a/include/ring-core/target.h b/include/ring-core/target.h
+--- a/include/ring-core/target.h
++++ b/include/ring-core/target.h
+@@ -77,11 +77,6 @@
+ #endif
+ #endif
+ 
+-// Disable 32-bit Arm assembly on Apple platforms. The last iOS version that
+-// supported 32-bit Arm was iOS 10.
+-#if defined(OPENSSL_APPLE) && defined(OPENSSL_ARM)
+-#define OPENSSL_ASM_INCOMPATIBLE
+-#endif
+ 
+ #if defined(OPENSSL_ASM_INCOMPATIBLE)
+ #undef OPENSSL_ASM_INCOMPATIBLE

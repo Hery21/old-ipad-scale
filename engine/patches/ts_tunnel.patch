@@ -1,0 +1,45 @@
+diff -ru a/Cargo.toml b/Cargo.toml
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -48,13 +48,8 @@
+ [dependencies.aead]
+ version = "0.6"
+ 
+-[dependencies.aws-lc-rs]
+-version = "1.19"
+-features = [
+-    "aws-lc-sys",
+-    "prebuilt-nasm",
+-]
+-default-features = false
++[dependencies.ring]
++version = "0.17"
+ 
+ [dependencies.blake2]
+ version = "0.11"
+diff -ru a/src/session.rs b/src/session.rs
+--- a/src/session.rs
++++ b/src/session.rs
+@@ -4,7 +4,7 @@
+     time::{Duration, Instant},
+ };
+ 
+-use aws_lc_rs::aead::{Aad, CHACHA20_POLY1305, LessSafeKey, NONCE_LEN, UnboundKey};
++use ring::aead::{Aad, CHACHA20_POLY1305, LessSafeKey, NONCE_LEN, UnboundKey};
+ use ts_packet::PacketMut;
+ use ts_time::{Handle, TimeRange};
+ use zerocopy::{
+@@ -112,11 +112,11 @@
+     }
+ }
+ 
+-impl From<Nonce> for aws_lc_rs::aead::Nonce {
++impl From<Nonce> for ring::aead::Nonce {
+     fn from(n: Nonce) -> Self {
+         // `transmute!` checks at compile time that `Nonce` is exactly `NONCE_LEN` bytes.
+         let bytes: [u8; NONCE_LEN] = zerocopy::transmute!(n);
+-        aws_lc_rs::aead::Nonce::assume_unique_for_key(bytes)
++        ring::aead::Nonce::assume_unique_for_key(bytes)
+     }
+ }
+ 
