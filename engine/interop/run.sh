@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Does our patched engine still talk to the real thing? On this PC: Headscale, a relay (derper) and one Go
-# Tailscale peer serving a page; the engine joins and must fetch it. Everything stays on 127.0.0.1 in work/.
+# Tailscale peer serving a page; the engine signs in with a link, fetches the page through its proxy, and must
+# do it again after Headscale was restarted. Everything stays on 127.0.0.1 in work/.
 # First run downloads and builds the Go programs. Needs go, rustup, openssl, python3. Run ../vendor.sh first.
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -39,15 +40,44 @@ unix_socket: $work/state/hs.sock
 Y
 pids=()
 trap 'kill "${pids[@]}" 2>/dev/null || true' EXIT
-bin/headscale -c config.yaml serve >headscale.log 2>&1 & pids+=($!)
+fail() { echo "FAIL: $*"; tail -n 20 engine.log; tail -n 20 engine.err; exit 1; }
+wait_for() { # seconds, description, command...
+    local n=$(($1 * 2)) what=$2; shift 2
+    for _ in $(seq "$n"); do "$@" >/dev/null 2>&1 && { echo "ok: $what"; return; }; sleep 0.5; done
+    fail "$what"
+}
+last_state() { tail -1 engine.log | grep -q "\"state\":\"$1\""; }
+page() { curl -s --noproxy '' -m 5 -x http://127.0.0.1:18055 "$@" | grep 'hello from the Go peer'; }
+headscale() { bin/headscale -c config.yaml "$@"; }
+serve() { bin/headscale -c config.yaml serve >>headscale.log 2>&1 & control=$!; pids+=($control); }
+
+serve
 bin/derper -c state/derper.json -a 127.0.0.1:3340 -http-port -1 -certmode manual -certdir certs -hostname derp.test -stun >derper.log 2>&1 & pids+=($!)
 python3 -I -m http.server 8000 --bind 127.0.0.1 -d web >web.log 2>&1 & pids+=($!)
 bin/tailscaled --no-logs-no-support --tun=userspace-networking --state=peer/state --socket=peer/sock --port=41642 >peer.log 2>&1 & pids+=($!)
-for _ in $(seq 20); do [ -S state/hs.sock ] && [ -S peer/sock ] && break; sleep 0.5; done
-bin/headscale -c config.yaml users create test >/dev/null 2>&1
-TS_AUTH_KEY=$(bin/headscale -c config.yaml preauthkeys create -u 1 --reusable 2>/dev/null | tail -1 | tr -d '[:space:]')
-export TS_AUTH_KEY
-bin/tailscale --socket=peer/sock up --login-server=http://127.0.0.1:8080 --auth-key="$TS_AUTH_KEY" --hostname=go-peer
-timeout 60 ../target/release/interop state/engine.json http://127.0.0.1:8080 "$(bin/tailscale --socket=peer/sock ip -4):8000"
-bin/tailscale --socket=peer/sock status
+wait_for 10 "servers are up" test -S state/hs.sock -a -S peer/sock
+headscale users create test >/dev/null 2>&1
+key=$(headscale preauthkeys create -u 1 --reusable 2>/dev/null | tail -1 | tr -d '[:space:]')
+bin/tailscale --socket=peer/sock up --login-server=http://127.0.0.1:8080 --auth-key="$key" --hostname=go-peer
+peer=$(bin/tailscale --socket=peer/sock ip -4)
+
+../target/release/interop "{\"key_file\": \"$work/state/engine.json\", \"control_url\": \"http://127.0.0.1:8080\",
+    \"hostname\": \"engine-under-test\", \"auth_key\": null, \"proxy_port\": 18055}" >engine.log 2>engine.err & pids+=($!)
+wait_for 15 "asks for a login" last_state needs_login
+id=$(grep -oE '"login_url":"[^"]+' engine.log | tail -1 | sed 's#.*/##')
+headscale auth register --user test --auth-id "$id" >/dev/null 2>register.err || { cat register.err; fail register; }
+wait_for 30 "running after the login" last_state running
+wait_for 10 "lists the peer as online" grep -q '"name":"go-peer","online":true' engine.log
+wait_for 40 "page by name" page http://go-peer:8000/
+page "http://$peer:8000/" >/dev/null && echo "ok: page by address" || fail "page by address"
+page -p "http://$peer:8000/" >/dev/null && echo "ok: page through CONNECT" || fail CONNECT
+curl -s --noproxy '' http://127.0.0.1:18055/proxy.pac | grep -q '"go-peer":true' && echo "ok: proxy.pac" || fail proxy.pac
+curl -s --noproxy '' -x http://127.0.0.1:18055 http://127.0.0.1:8000/ | grep -q hello && echo "ok: outside the tailnet" || fail outside
+bin/tailscale --socket=peer/sock status | grep engine-under-test
+
+kill $control; wait $control 2>/dev/null || true
+wait_for 60 "notices that control is gone" last_state connecting
+serve
+wait_for 90 "running again" last_state running
+wait_for 40 "page again" page http://go-peer:8000/
 echo PASS

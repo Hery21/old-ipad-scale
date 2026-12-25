@@ -13,31 +13,6 @@ diff -ru a/build.rs b/build.rs
          arch: X86_64,
          perlasm_format: "macosx",
      },
-diff -ru a/crypto/curve25519/asm/x25519-asm-arm.S b/crypto/curve25519/asm/x25519-asm-arm.S
---- a/crypto/curve25519/asm/x25519-asm-arm.S
-+++ b/crypto/curve25519/asm/x25519-asm-arm.S
-@@ -19,16 +19,15 @@
- 
- #include <ring-core/asm_base.h>
- 
--#if !defined(OPENSSL_NO_ASM) && defined(OPENSSL_ARM) && defined(__ELF__)
-+#if !defined(OPENSSL_NO_ASM) && defined(OPENSSL_ARM) && (defined(__ELF__) || defined(__APPLE__))
-+
- 
--.fpu neon
- .text
- .align 4
- 
--.global x25519_NEON
--.hidden x25519_NEON
--.type x25519_NEON, %function
--x25519_NEON:
-+.globl _x25519_NEON
-+.private_extern _x25519_NEON
-+_x25519_NEON:
- vpush {q4,q5,q6,q7}
- mov r12,sp
- sub sp,sp,#736
 diff -ru a/crypto/poly1305/poly1305_arm_asm.S b/crypto/poly1305/poly1305_arm_asm.S
 --- a/crypto/poly1305/poly1305_arm_asm.S
 +++ b/crypto/poly1305/poly1305_arm_asm.S
@@ -101,3 +76,19 @@ diff -ru a/include/ring-core/target.h b/include/ring-core/target.h
  
  #if defined(OPENSSL_ASM_INCOMPATIBLE)
  #undef OPENSSL_ASM_INCOMPATIBLE
+diff -ru a/src/cpu/arm.rs b/src/cpu/arm.rs
+--- a/src/cpu/arm.rs
++++ b/src/cpu/arm.rs
+@@ -52,6 +52,12 @@
+     } else if #[cfg(any(target_os = "android", target_os = "linux"))] {
+         mod linux;
+         use linux as detect;
++    } else if #[cfg(all(target_arch = "arm", target_os = "ios"))] {
++        // Every 32-bit device that runs a supported iOS has NEON.
++        mod detect {
++            pub const FORCE_DYNAMIC_DETECTION: u32 = 0;
++            pub fn detect_features() -> u32 { super::Neon::mask() }
++        }
+     } else if #[cfg(all(all(target_arch = "aarch64", target_endian = "little"), target_os = "windows"))] {
+         mod windows;
+         use windows as detect;

@@ -5,15 +5,19 @@ edition = "2024"
 publish = false
 
 [dependencies]
-tailscale = "=0.8.1"
-tokio = { version = "1", features = ["rt-multi-thread", "macros", "time", "io-util"] }
-tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+scale-engine = { path = ".." }
+serde_json = "1"
 # Test only: plain-HTTP control server and self-signed relay. Never turn these on in ../Cargo.toml.
 ts_control = { version = "=0.8.1", features = ["insecure-keyfetch", "insecure-derp"] }
+# The iPad's network monitor instead of the PC's.
+ts_netmon = { version = "=0.8.1", features = ["ifaddrs"] }
 
 [patch.crates-io]
 ring = { path = "../vendor/ring" }
 ts_tunnel = { path = "../vendor/ts_tunnel" }
 ts_tls_util = { path = "../vendor/ts_tls_util" }
+ts_netmon = { path = "../vendor/ts_netmon" }
+ts_runtime = { path = "../vendor/ts_runtime" }
+tailscale = { path = "../vendor/tailscale" }
 
 [workspace]

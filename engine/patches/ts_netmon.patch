@@ -1,0 +1,224 @@
+diff -ruN a/Cargo.toml b/Cargo.toml
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -32,6 +32,10 @@
+ license = "BSD-3-Clause"
+ repository = "https://github.com/tailscale/tailscale-rs"
+ 
++[features]
++# Use the iOS monitor on another Unix, to test it.
++ifaddrs = []
++
+ [lib]
+ name = "ts_netmon"
+ path = "src/lib.rs"
+@@ -100,6 +104,7 @@
+ [dependencies.tokio]
+ version = "1"
+ features = [
++    "time",
+     "rt-multi-thread",
+     "macros",
+ ]
+@@ -138,7 +143,7 @@
+ [target.'cfg(target_os = "macos")'.dependencies.bitflags]
+ version = "2.13"
+ 
+-[target.'cfg(target_os = "macos")'.dependencies.libc]
++[target.'cfg(unix)'.dependencies.libc]
+ version = "0.2"
+ 
+ [target.'cfg(target_os = "macos")'.dependencies.nom]
+diff -ruN a/src/ifaddrs.rs b/src/ifaddrs.rs
+--- a/src/ifaddrs.rs
++++ b/src/ifaddrs.rs
+@@ -0,0 +1,163 @@
++//! Network monitor for iOS: compares `getifaddrs` every few seconds.
++//!
++//! No routes: nothing here depends on them, and iOS does not promise apps a routing socket.
++
++use std::{
++    collections::HashMap,
++    ffi::CStr,
++    io,
++    net::{IpAddr, Ipv4Addr, Ipv6Addr},
++    time::Duration,
++};
++
++use futures_util::{StreamExt, stream};
++
++use crate::{BoxStream, Event, Interface, InterfaceId, MonType, Netmon};
++
++const TYPE: MonType = MonType::new_static("ifaddrs");
++const INTERVAL: Duration = Duration::from_secs(5);
++
++/// See the module documentation.
++pub struct IfaddrsMon;
++
++type Snapshot = HashMap<InterfaceId, (Interface, Vec<ipnet::IpNet>)>;
++
++impl Netmon for IfaddrsMon {
++    fn ty(&self) -> MonType {
++        TYPE
++    }
++
++    fn event_stream(&self) -> io::Result<BoxStream<io::Result<Event>>> {
++        let mut old = Snapshot::new();
++        let ticks = stream::unfold(tokio::time::interval(INTERVAL), |mut ticks| async {
++            ticks.tick().await;
++            Some(((), ticks))
++        });
++        Ok(ticks
++            .flat_map(move |()| {
++                let events = match snapshot() {
++                    Ok(new) => {
++                        let events = changes(&old, &new).into_iter().map(Ok).collect();
++                        old = new;
++                        events
++                    }
++                    Err(e) => vec![Err(e)],
++                };
++                stream::iter(events)
++            })
++            .boxed())
++    }
++}
++
++fn changes(old: &Snapshot, new: &Snapshot) -> Vec<Event> {
++    let mut events = vec![];
++    for (id, (_, addrs)) in old {
++        let left = new.get(id).map(|(_, addrs)| addrs.as_slice()).unwrap_or(&[]);
++        let gone = addrs.iter().filter(|a| !left.contains(a));
++        events.extend(gone.map(|a| Event::AddrRemoved(id.clone(), *a)));
++        if !new.contains_key(id) {
++            events.push(Event::InterfaceRemoved(id.clone()));
++        }
++    }
++    for (id, (interface, addrs)) in new {
++        let before = old.get(id);
++        if before.is_none_or(|(i, _)| i != interface) {
++            events.push(Event::InterfaceUpsert(interface.clone()));
++        }
++        let fresh = addrs.iter().filter(|a| before.is_none_or(|(_, b)| !b.contains(a)));
++        events.extend(fresh.map(|a| Event::AddrUpsert(id.clone(), *a)));
++    }
++    events
++}
++
++fn snapshot() -> io::Result<Snapshot> {
++    let mut list = std::ptr::null_mut();
++    if unsafe { libc::getifaddrs(&mut list) } != 0 {
++        return Err(io::Error::last_os_error());
++    }
++    let mut found = Snapshot::new();
++    let mut next = list;
++    while let Some(entry) = unsafe { next.as_ref() } {
++        next = entry.ifa_next;
++        let index = unsafe { libc::if_nametoindex(entry.ifa_name) };
++        if index == 0 {
++            continue; // gone since the list was made
++        }
++        let id = InterfaceId::new(TYPE, index.into());
++        let (_, addrs) = found.entry(id.clone()).or_insert_with(|| {
++            let name = unsafe { CStr::from_ptr(entry.ifa_name) };
++            let interface = Interface {
++                id,
++                up: entry.ifa_flags & libc::IFF_UP as libc::c_uint != 0,
++                name: name.to_string_lossy().into_owned(),
++                mtu: None,
++                hardware_addr: None,
++                metric_v4: 0,
++                metric_v6: 0,
++            };
++            (interface, vec![])
++        });
++        let Some(addr) = (unsafe { ip(entry.ifa_addr) }) else {
++            continue;
++        };
++        let prefix = unsafe { ip(entry.ifa_netmask) }
++            .and_then(|mask| ipnet::ip_mask_to_prefix(mask).ok())
++            .unwrap_or(if addr.is_ipv4() { 32 } else { 128 });
++        addrs.push(ipnet::IpNet::new_assert(addr, prefix));
++    }
++    unsafe { libc::freeifaddrs(list) };
++    Ok(found)
++}
++
++/// # Safety
++/// `address` must be null or point to a socket address of the size its family has.
++unsafe fn ip(address: *const libc::sockaddr) -> Option<IpAddr> {
++    let family = unsafe { address.as_ref() }?.sa_family;
++    if family == libc::AF_INET as libc::sa_family_t {
++        let v4 = unsafe { address.cast::<libc::sockaddr_in>().read_unaligned() };
++        Some(Ipv4Addr::from(u32::from_be(v4.sin_addr.s_addr)).into())
++    } else if family == libc::AF_INET6 as libc::sa_family_t {
++        let v6 = unsafe { address.cast::<libc::sockaddr_in6>().read_unaligned() };
++        let mut bytes = v6.sin6_addr.s6_addr;
++        if bytes[0] == 0xfe && bytes[1] & 0xc0 == 0x80 {
++            // Apple's kernels keep the interface number inside link-local addresses.
++            bytes[2..4].fill(0);
++        }
++        Some(Ipv6Addr::from(bytes).into())
++    } else {
++        None
++    }
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    #[test]
++    fn finds_loopback() {
++        let found = snapshot().unwrap();
++        let loopback = "127.0.0.1/8".parse().unwrap();
++        assert!(found.values().any(|(i, addrs)| i.up && addrs.contains(&loopback)));
++    }
++
++    #[test]
++    fn reports_only_what_changed() {
++        let both = snapshot().unwrap();
++        assert!(changes(&both, &both).is_empty());
++        assert!(!changes(&Snapshot::new(), &both).is_empty());
++
++        let mut moved = both.clone();
++        let (id, (_, addrs)) = moved.iter_mut().find(|(_, (_, a))| !a.is_empty()).unwrap();
++        let id = id.clone();
++        let old = std::mem::replace(&mut addrs[0], "10.9.8.7/24".parse().unwrap());
++        assert_eq!(
++            changes(&both, &moved),
++            [
++                Event::AddrRemoved(id.clone(), old),
++                Event::AddrUpsert(id.clone(), "10.9.8.7/24".parse().unwrap()),
++            ]
++        );
++        let events = changes(&both, &Snapshot::new());
++        assert!(events.contains(&Event::InterfaceRemoved(id)));
++    }
++}
+diff -ruN a/src/lib.rs b/src/lib.rs
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@ -6,6 +6,8 @@
+ pub mod bsd;
+ mod family;
+ mod id;
++#[cfg(any(target_os = "ios", feature = "ifaddrs", all(test, unix)))]
++pub mod ifaddrs;
+ #[cfg(target_os = "linux")]
+ pub mod linux;
+ mod netmon;
+diff -ruN a/src/netmon.rs b/src/netmon.rs
+--- a/src/netmon.rs
++++ b/src/netmon.rs
+@@ -17,7 +17,9 @@
+ /// Get the platform [`Netmon`] implementation if there is one.
+ pub const fn platform_mon() -> Option<impl Netmon + 'static> {
+     cfg_if::cfg_if! {
+-        if #[cfg(any(windows, target_os = "linux", target_os = "macos"))] {
++        if #[cfg(any(target_os = "ios", feature = "ifaddrs"))] {
++            Some(&crate::ifaddrs::IfaddrsMon)
++        } else if #[cfg(any(windows, target_os = "linux", target_os = "macos"))] {
+             Some(&PlatformMon)
+         } else {
+             struct NoopMon;

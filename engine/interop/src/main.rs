@@ -1,35 +1,26 @@
-//! interop <key file> <control url> <peer ip:port>, auth key in TS_AUTH_KEY.
-//! Joins the tailnet and fetches / over HTTP from a peer. Exit code 0 only if the page came back.
-use std::{error::Error, time::Duration};
-use tailscale::{Config, Device};
-use tokio::io::{AsyncReadExt, AsyncWriteExt};
+//! interop <settings as JSON>: run the engine through its C interface, and print its status whenever it changes.
+use std::{
+    ffi::{CStr, CString, c_char},
+    time::Duration,
+};
 
-async fn fetch(device: &Device, peer: &str) -> Result<String, Box<dyn Error>> {
-    let mut stream = device.tcp_connect(peer.parse()?).await?;
-    stream.write_all(b"GET / HTTP/1.0\r\n\r\n").await?;
-    let mut page = vec![0; 1024];
-    let n = stream.read(&mut page).await?;
-    Ok(String::from_utf8_lossy(&page[..n]).into_owned())
+extern "C" fn log(line: *const c_char) {
+    eprintln!("{}", unsafe { CStr::from_ptr(line) }.to_string_lossy());
 }
 
-#[tokio::main]
-async fn main() -> Result<(), Box<dyn Error>> {
-    tracing_subscriber::fmt().with_env_filter(tracing_subscriber::EnvFilter::from_default_env()).init();
-    let args: Vec<String> = std::env::args().collect();
-    let mut config = Config::default_with_key_file(&args[1]).await?;
-    config.control_server_url = args[2].parse()?;
-    config.requested_hostname = Some("engine-under-test".into());
-    let device = Device::new(&config, std::env::var("TS_AUTH_KEY").ok()).await?;
-    println!("address {}", device.ipv4_addr().await?);
-    for _ in 0..8 {
-        match tokio::time::timeout(Duration::from_secs(5), fetch(&device, &args[3])).await {
-            Ok(Ok(page)) if page.contains("200 OK") => {
-                println!("{page}");
-                return Ok(());
-            }
-            other => println!("not yet: {other:?}"),
+fn main() {
+    scale_engine::scale_set_log(log);
+    let settings = CString::new(std::env::args().nth(1).expect("settings")).unwrap();
+    assert!(unsafe { scale_engine::scale_start(settings.as_ptr()) });
+    let mut last = String::new();
+    loop {
+        let text = scale_engine::scale_status();
+        let status = unsafe { CStr::from_ptr(text) }.to_string_lossy().into_owned();
+        unsafe { scale_engine::scale_free(text) };
+        if status != last {
+            println!("{status}");
+            last = status;
         }
-        tokio::time::sleep(Duration::from_secs(1)).await;
+        std::thread::sleep(Duration::from_millis(100));
     }
-    Err("the peer never answered".into())
 }

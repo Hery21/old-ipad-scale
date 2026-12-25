@@ -1,9 +1,17 @@
-/* Command-line probe: scale-probe <key file> <auth key> <control url> */
+/* Proves that the engine links, and gives emulate.py a program to run. */
 #include <stdio.h>
-unsigned scale_probe(const char *key_file, const char *auth_key, const char *control_url);
+#include "../scale.h"
+static void log_line(const char *line) { puts(line); }
 int main(int argc, char **argv) {
-    if (argc != 4) return 2;
-    unsigned a = scale_probe(argv[1], argv[2], argv[3]);
-    printf("%u.%u.%u.%u\n", a >> 24, a >> 16 & 255, a >> 8 & 255, a & 255);
-    return a == 0;
+    if (argc < 2) return (int)scale_selftest_crypto();
+    scale_set_log(log_line);
+    char *report = scale_selftest();
+    puts(report);
+    scale_free(report);
+    if (!scale_start(argv[1])) return 1;
+    char *status = scale_status();
+    puts(status);
+    scale_free(status);
+    scale_stop();
+    return 0;
 }

@@ -1,26 +1,99 @@
-//! Link and first-run probe: join a tailnet and say which address we got. Not the app's API yet.
-use std::ffi::{CStr, c_char};
-use tailscale::{Config, Device};
+//! The engine the app talks to: a C interface around one Tailscale node. The interface is `scale.h`.
 
-/// Joins and returns the node's tailnet IPv4 as a number (100.64.0.2 = 0x64400002), or 0 on any failure.
-/// Blocks until control answers.
-///
+use std::{
+    ffi::{CStr, CString, c_char},
+    sync::Mutex,
+};
+
+mod node;
+mod proxy;
+mod selftest;
+mod vectors;
+
+static NODE: Mutex<Option<node::Running>> = Mutex::new(None);
+
+fn node() -> std::sync::MutexGuard<'static, Option<node::Running>> {
+    NODE.lock().unwrap_or_else(|e| e.into_inner())
+}
+
+/// A panic must never cross into Objective-C.
+fn guarded<T>(fallback: T, f: impl FnOnce() -> T) -> T {
+    std::panic::catch_unwind(std::panic::AssertUnwindSafe(f)).unwrap_or(fallback)
+}
+
+fn give(text: String) -> *mut c_char {
+    CString::new(text.replace('\0', "")).unwrap_or_default().into_raw()
+}
+
 /// # Safety
-/// The three arguments must be NUL-terminated strings.
+/// `settings` must be a NUL-terminated string.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn scale_probe(
-    key_file: *const c_char,
-    auth_key: *const c_char,
-    control_url: *const c_char,
-) -> u32 {
-    let text = |p: *const c_char| unsafe { CStr::from_ptr(p) }.to_string_lossy().into_owned();
-    let (key_file, auth_key, control_url) = (text(key_file), text(auth_key), text(control_url));
-    let Ok(runtime) = tokio::runtime::Runtime::new() else { return 0 };
-    let address = runtime.block_on(async {
-        let mut config = Config::default_with_key_file(key_file).await.ok()?;
-        config.control_server_url = control_url.parse().ok()?;
-        let device = Device::new(&config, Some(auth_key)).await.ok()?;
-        device.ipv4_addr().await.ok()
-    });
-    address.map_or(0, u32::from)
+pub unsafe extern "C" fn scale_start(settings: *const c_char) -> bool {
+    let settings = unsafe { CStr::from_ptr(settings) }.to_bytes();
+    guarded(false, || {
+        let Ok(settings) = serde_json::from_slice(settings) else {
+            return false;
+        };
+        let mut node = node();
+        *node = None; // stops the old one first: it holds the proxy's port
+        *node = node::Running::start(settings).ok();
+        node.is_some()
+    })
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn scale_stop() {
+    guarded((), || *node() = None);
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn scale_status() -> *mut c_char {
+    give(guarded(String::new(), || match &*node() {
+        Some(running) => running.status().to_string(),
+        None => node::Status::default().json().to_string(),
+    }))
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn scale_selftest() -> *mut c_char {
+    give(guarded("FAIL the self-test itself broke\n".into(), selftest::report))
+}
+
+/// Only the cryptography, without threads or files, so that `emulate.py` can run it on a PC.
+/// One bit for each failed check.
+#[unsafe(no_mangle)]
+pub extern "C" fn scale_selftest_crypto() -> u32 {
+    let results = selftest::CRYPTO.iter().enumerate();
+    results.fold(0, |failed, (i, (_, check))| failed | u32::from(!check()) << i)
+}
+
+/// # Safety
+/// `text` must come from one of the functions above, and be freed once.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn scale_free(text: *mut c_char) {
+    if !text.is_null() {
+        drop(unsafe { CString::from_raw(text) });
+    }
+}
+
+/// `log` is called from any thread, with one line at a time.
+#[unsafe(no_mangle)]
+pub extern "C" fn scale_set_log(log: extern "C" fn(*const c_char)) {
+    struct Lines(extern "C" fn(*const c_char));
+    impl std::io::Write for Lines {
+        fn write(&mut self, bytes: &[u8]) -> std::io::Result<usize> {
+            let line = String::from_utf8_lossy(bytes).trim_end().replace('\0', "");
+            (self.0)(CString::new(line).unwrap_or_default().as_ptr());
+            Ok(bytes.len())
+        }
+        fn flush(&mut self) -> std::io::Result<()> {
+            Ok(())
+        }
+    }
+    let _ = tracing_subscriber::fmt()
+        .with_max_level(tracing_subscriber::filter::LevelFilter::WARN)
+        .with_ansi(false)
+        .without_time()
+        .with_writer(move || Lines(log))
+        .try_init();
 }

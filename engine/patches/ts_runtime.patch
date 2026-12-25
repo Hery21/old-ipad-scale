@@ -1,0 +1,40 @@
+diff -ruN a/src/lib.rs b/src/lib.rs
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@ -183,6 +183,7 @@
+ );
+ forward!(
+     PeerTracker,
++    peer_tracker::Peers,
+     peer_tracker::PeerByName,
+     peer_tracker::PeerByTailnetIp,
+     peer_tracker::PeerByAcceptedRoute
+diff -ruN a/src/peer_tracker.rs b/src/peer_tracker.rs
+--- a/src/peer_tracker.rs
++++ b/src/peer_tracker.rs
+@@ -49,6 +49,12 @@
+         txn.Peers.get(&id)
+     }
+ 
++    fn all_peers(&self) -> Vec<Node> {
++        let txn = self.env.kv_store().begin_ro_transaction(KV_OWNER);
++        let ids: Vec<_> = txn.Peers.keys().copied().collect();
++        ids.iter().filter_map(|id| txn.Peers.get(id)).collect()
++    }
++
+     /// Get the nodes with the closest matching route.
+     fn get_route(&self, route: ipnet::IpNet) -> Vec<Node> {
+         let txn = self.env.kv_store().begin_ro_transaction(KV_OWNER);
+@@ -96,6 +102,12 @@
+ 
+     #[kameo::messages]
+     impl PeerTracker {
++        /// All peers known now. Empty until control has sent the first update.
++        #[message]
++        pub fn peers(&self) -> Vec<Node> {
++            self.all_peers()
++        }
++
+         /// Lookup a peer by name.
+         ///
+         /// Waits until we've received at least one peer update from control.

@@ -6,20 +6,31 @@ publish = false
 
 [lib]
 name = "scale_engine"
-crate-type = ["staticlib"]
+crate-type = ["staticlib", "lib"]
 
 [dependencies]
 tailscale = "=0.8.1"
-tokio = { version = "1", features = ["rt-multi-thread", "macros", "time"] }
+tokio = { version = "1", features = ["rt-multi-thread", "net", "io-util", "time"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", default-features = false, features = ["fmt"] }
+# For the self-test
+ring = "0.17"
+blake2 = "0.11"
+x25519-dalek = { version = "3", features = ["static_secrets"] }
 
 # Made by build.sh: the released crates plus patches/*.patch
 [patch.crates-io]
 ring = { path = "vendor/ring" }
 ts_tunnel = { path = "vendor/ts_tunnel" }
 ts_tls_util = { path = "vendor/ts_tls_util" }
+ts_netmon = { path = "vendor/ts_netmon" }
+ts_runtime = { path = "vendor/ts_runtime" }
+tailscale = { path = "vendor/tailscale" }
 
 [profile.release]
 opt-level = "s"
-panic = "abort"
+# Panics unwind (the default): the engine expects to survive its own, for example when the network drops.
 
 [workspace]
