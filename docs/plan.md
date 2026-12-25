@@ -11,31 +11,36 @@ with `ideviceinstaller`, as in the other iPad projects.
 - [x] Engine builds and links for armv7 / iOS 9
 - [x] Same engine joins Headscale and talks to a real Tailscale node, on the PC
 
+Core rules (the tests run on GNUstep without ARC): only Foundation, no blocks, no `array[i]`, `dict[key]`, `@YES` or `@(n)`; instance variables
+in the `@interface`, and `@synthesize`.
+
 ## M1: Does it run on the iPad?
 
 **Done when:** the iPad shows up in the tailnet and the app shows its 100.x address.
 
-- [ ] Theos app with one screen: control server, auth key, Connect, log. Prefix log lines with `SC`
-- [ ] Self-test button: published ChaCha20-Poly1305, X25519, SHA-256 and AES-GCM test vectors, run through the assembly. **Before any real key**
-- [ ] **(iPad)** Self-test passes, then join with a one-day, single-use auth key
+- [x] Theos app: server, auth key, Connect, log with `SC` in front
+- [x] Self-test of the cryptography, clocks, threads, panic recovery and async runtime. The app does not connect before it passed
+- [x] The crypto part passes on an emulated Cortex-A9, with the iPad's own machine code (`engine/emulate.py`)
+- [ ] **(iPad)** Steps 1 to 4 of the [checklist](device-checklist.md)
 
-If the assembly fails, turn it off in `ring.patch` and use plain C, slower. If Rust itself fails on iOS 9, stop and look at MicroLink.
+If a check of the assembly fails, turn it off in `ring.patch` and use plain C, slower. If Rust itself fails on iOS 9, stop and look at MicroLink.
 
 ## M2: Useful by itself
 
-- [ ] Engine functions for the app: start, stop, status, peers, open a TCP connection; callbacks for state
-- [ ] Sign in with a link shown as a QR code, opened on another device
-- [ ] Peer list: name, address, online
-- [ ] Open a peer's web pages inside the app
-- [ ] iOS network monitor in the engine, for direct connections; tell it about network changes
-- [ ] **(iPad)** Speed, memory and battery, direct and relayed
+- [x] Engine: start, stop, status, peers; reconnects by itself; proxy on 127.0.0.1
+- [x] Sign in with a link shown as a QR code
+- [x] Device list: name, address, online
+- [x] Browser inside the app that reaches the tailnet
+- [x] iOS network monitor in the engine, for direct connections
+- [ ] **(iPad)** The rest of the checklist, with speed, memory and battery, direct and relayed
+- [ ] The look: plain iOS for now. The user picks it from concepts, as in the other projects. An icon as well
 
 ## M3: Reaching other apps
 
 Three ways, cheapest first. Try each as a small experiment before choosing.
 
-1. **Local proxy.** The app listens on 127.0.0.1 and iOS's Wi-Fi proxy setting sends tailnet addresses to it, so Safari works. The app must stay
-   alive in the background.
+1. **Local proxy.** Built, not tried: the app serves `http://127.0.0.1:8055/proxy.pac` for iOS's Wi-Fi proxy setting, so Safari works. The app stays
+   alive in the background by playing silence, if the user turns that on.
 2. **Daemon with a `utun` interface**: a real VPN for every app. Runs as root from a `.deb`; needs a memory-limit entry, routes, and a packet path that
    tailscale-rs does not offer publicly yet.
 3. **Packet tunnel extension**, as the official app does. iOS 9 has the API. Unknown: whether AppSync's fake signature gets the entitlement, and

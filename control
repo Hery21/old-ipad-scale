@@ -1,0 +1,8 @@
+Package: io.github.hery21.oldscale
+Name: OldScale
+Version: 0.1.0
+Architecture: iphoneos-arm
+Description: Tailscale and Headscale client for a 32-bit iPad
+Maintainer: Hery21 <Hery21@users.noreply.github.com>
+Author: Hery21
+Section: Networking

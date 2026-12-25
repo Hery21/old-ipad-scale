@@ -8,3 +8,4 @@ engine/interop/target/
 engine/interop/work/
 .theos/
 packages/
+app/Tests/build/

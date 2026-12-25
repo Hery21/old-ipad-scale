@@ -35,13 +35,19 @@ launchd (a 6 MB memory limit for unknown jobs) will matter if we make a backgrou
    code and data. No division or VFPv4 instructions, which this CPU lacks. `engine/build.sh` repeats it.
 2. **It works, on a PC.** The same crates and patches, built for x86-64, joined Headscale 0.29.9, connected **directly** to a real Tailscale
    1.106.5 node and fetched a web page from it. Peak memory 18 MB. `engine/interop/run.sh` repeats it. The first
-   10 seconds of requests timed out until the direct path was up; traffic through a relay was **not** proven.
+   10 seconds of requests timed out until the direct path was up; traffic through a relay was **not** proven. The test now also signs in with a
+   link, uses the proxy, and restarts Headscale.
+3. **The cryptography is right on this kind of CPU.** The finished armv7 program passes its self-test on an emulated Cortex-A9, NEON included, against
+   results from OpenSSL.
 
 What it took (`engine/patches`, `engine/shim.c`):
 
 | Problem | Fix |
 |---|---|
 | Rust has no `armv7-apple-ios` target any more | our own target file, nightly Rust, standard library built from source |
+| `ring` never uses NEON on 32-bit iOS, not even with the assembly on | told it that every such device has NEON; `emulate.py` fails if it is not used |
+| tailscale-rs panics when the network drops, and expects to survive that | panics unwind, never abort |
+| It has no network monitor for iOS and cannot list peers | two small additions, with tests |
 | `rustc` crashes when it links for armv7 | build a static library; Theos links it |
 | Rust supports iOS 10 and up | five newer system calls replaced in `shim.c`; linked for 9.0 |
 | The AWS crypto library does not build with this SDK | `ring` instead, same interface |
@@ -52,16 +58,15 @@ The SDK needs the two fixes from `reader-ipad3/docs/environment.md`. Here `_mems
 ## Gaps in tailscale-rs that we will feel
 
 - **No system-wide VPN.** It gives *our app* connections into the tailnet. Other apps do not see it. See "Reaching other apps" in the plan.
-- **No network monitor on iOS**, only Linux, macOS and Windows. Without it the engine does not know its own local addresses, so expect more
-  traffic through relays. The macOS code is the starting point.
+- **No network monitor on iOS.** We added one that looks at the addresses every five seconds.
 - No MagicDNS, exit nodes, subnet routers or private relays yet. Own relays with Headscale are therefore out; Tailscale's public ones are the
   default. Peers can be found by name inside the engine.
 - iOS is not on its list of supported platforms.
 
 ## Unknown until it runs on the iPad
 
-Does Rust's threading work on iOS 9 (thread-local storage, the replaced clock)? Is the re-enabled assembly correct on the A5X? Speed, memory and
-battery? M1 answers the first two.
+Does Rust's threading work on iOS 9 (thread-local storage, the replaced clock)? Is the real A5X as happy as the emulated CPU? Speed, memory and
+battery? The first run answers most of it.
 
 ## Sources
 

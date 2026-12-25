@@ -6,11 +6,20 @@ UIKit built on Linux with Theos, around a Rust engine (`engine/`). Read `docs/pl
 
 ## Commands
 
+- `./check.sh`: format, core tests, engine tests, emulator. Before every commit.
+- `./deploy.sh`: build the app and install it over USB. `THEOS=~/theos make clean package` only builds.
 - `engine/build.sh`: engine for the iPad, `engine/out/libscale_engine.a`, plus a link check. Settings are in its header.
 - `engine/vendor.sh`: recreate `engine/vendor/` after changing `engine/patches/`.
+- `engine/emulate.py`: the crypto self-test on an emulated armv7 CPU, from `engine/out/scale-probe`.
 - `engine/interop/run.sh`: the engine against a real Headscale and Tailscale peer on this PC. Run after any engine change.
 
+## Layout
+
+`engine/` Rust, C interface in `scale.h` · `app/Core` logic, tested in `app/Tests` · `app/UI` screens, `SCEngine` wraps the C interface · classes start with `SC`.
+
 ## Rules
+
+- A step on the iPad counts only when `docs/device-checklist.md` says so. The version goes up in `Info.plist` (twice) and `control`.
 
 - Say "built", "tested on the PC" or "seen on the iPad", never one for another.
 - Test first for our own logic. Logic in a Foundation-only core that is tested on Linux; UI stays thin.

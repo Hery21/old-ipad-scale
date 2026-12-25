@@ -31,6 +31,8 @@ tailscale = { path = "vendor/tailscale" }
 
 [profile.release]
 opt-level = "s"
+lto = "fat"
+codegen-units = 1
 # Panics unwind (the default): the engine expects to survive its own, for example when the network drops.
 
 [workspace]

@@ -44,6 +44,8 @@ const SYSTEM: &[Check] = &[
 pub fn report() -> String {
     let mut text = String::new();
     for (name, check) in SYSTEM.iter().chain(CRYPTO) {
+        // Before it runs: if it takes the whole app down, this is the last line of the log.
+        tracing::warn!("self-test: {name}");
         let start = Instant::now();
         let ok = std::panic::catch_unwind(check).unwrap_or(false);
         let result = if ok { "ok  " } else { "FAIL" };
