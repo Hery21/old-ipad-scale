@@ -21,6 +21,7 @@ engine/build.sh    # the engine; minutes, only after it changed
 - [docs/research.md](docs/research.md): Tailscale, Headscale, the possible engines, what was proven
 - [docs/ipa-analysis.md](docs/ipa-analysis.md): what is inside the official 1.106.5 app
 - [docs/device-checklist.md](docs/device-checklist.md): what to try on the iPad
+- [docs/design.md](docs/design.md): the look, three concepts to choose from
 - [docs/plan.md](docs/plan.md): how we build ours, step by step
 
 Do not hand out the IPA: it would need the licence notices of all the libraries in it.

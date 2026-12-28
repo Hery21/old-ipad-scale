@@ -33,7 +33,7 @@ If a check of the assembly fails, turn it off in `ring.patch` and use plain C, s
 - [x] Browser inside the app that reaches the tailnet
 - [x] iOS network monitor in the engine, for direct connections
 - [ ] **(iPad)** The rest of the checklist, with speed, memory and battery, direct and relayed
-- [ ] The look: plain iOS for now. The user picks it from concepts, as in the other projects. An icon as well
+- [ ] The look: plain iOS for now. Three concepts with icons are in [design.md](design.md); the user chooses
 
 ## M3: Reaching other apps
 
