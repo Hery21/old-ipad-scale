@@ -210,6 +210,7 @@ mod tests {
             short_name: "nas".into(),
             address: "100.64.0.7".parse().unwrap(),
             online: true,
+            last_seen: None,
         }]
     }
 

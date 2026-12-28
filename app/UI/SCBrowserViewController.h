@@ -1,6 +1,6 @@
-#import <UIKit/UIKit.h>
+#import "SCScreen.h"
 
 /// A small browser that can reach the tailnet.
-@interface SCBrowserViewController : UIViewController
+@interface SCBrowserViewController : SCScreen
 - (instancetype)initWithAddress:(NSString *)address;
 @end

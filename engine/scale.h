@@ -10,7 +10,8 @@ bool scale_start(const char *settings);
 void scale_stop(void);
 
 // JSON: {"state": "stopped" | "connecting" | "needs_login" | "running" | "failed", "message", "login_url",
-//        "address", "name", "peers": [{"name", "full_name", "address", "online"}]}
+//        "address", "name", "peers": [{"name", "full_name", "address", "online",
+//        "last_seen": seconds since 1970, or null}]}
 char *scale_status(void);
 
 // Text, one line per check. "FAIL" starts the lines of the ones that failed. Takes a few seconds on an iPad 3.

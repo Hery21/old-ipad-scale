@@ -1,4 +1,5 @@
 #import "SCInput.h"
+#import "SCMood.h"
 #import "SCStatus.h"
 #import "SCTest.h"
 
@@ -101,6 +102,61 @@ static void TestSettings(void) {
                   nil);
 }
 
+static void TestSeen(void) {
+    NSArray *peers = Status(@"{\"peers\":[{\"last_seen\":1000},{\"last_seen\":null},{}]}").peers;
+    SCAssertEqual([[peers objectAtIndex:0] lastSeen], [NSDate dateWithTimeIntervalSince1970:1000]);
+    SCAssertEqual([[peers objectAtIndex:1] lastSeen], nil);
+    SCAssertEqual([[peers objectAtIndex:2] lastSeen], nil);
+
+    NSDate *now = [NSDate dateWithTimeIntervalSince1970:100000000];
+    double minute = 60, hour = 3600, day = 86400;
+    double ago[] = {-500, 30,      minute,   59 * minute, hour,    23 * hour,
+                    day,  2 * day, 13 * day, 14 * day,    40 * day};
+    NSArray *expected = @[
+        @"seen just now", @"seen just now", @"seen 1 minute ago", @"seen 59 minutes ago",
+        @"seen 1 hour ago", @"seen 23 hours ago", @"seen yesterday", @"seen 2 days ago",
+        @"seen 13 days ago", @"seen 2 weeks ago", @"seen 5 weeks ago"
+    ];
+    for (NSUInteger i = 0; i < expected.count; i++)
+        SCAssertEqual(SCSeenText([now dateByAddingTimeInterval:-ago[i]], now),
+                      [expected objectAtIndex:i]);
+    SCAssertEqual(SCSeenText(nil, now), @"offline");
+}
+
+static void CheckMood(SCMood *mood, SCPose pose, NSString *title, NSString *detail, SCDeed deed) {
+    SCAssert(mood.pose == pose);
+    SCAssertEqual(mood.title, title);
+    SCAssertEqual(mood.detail, detail);
+    SCAssert(mood.deed == deed);
+    SCAssert((mood.deed == SCDeedNone) == (mood.deedTitle.length == 0));
+}
+
+static void TestMood(void) {
+    SCStatus *running =
+        Status(@"{\"state\":\"running\",\"name\":\"ipad3\",\"address\":\"100.64.0.2\"}");
+    CheckMood(SCMoodFor(running, SCTestPassed), SCPoseUp, @"The tunnel holds.",
+              @"ipad3, 100.64.0.2", SCDeedDisconnect);
+    SCStatus *status = Status(@"{\"state\":\"connecting\"}");
+    CheckMood(SCMoodFor(status, SCTestPassed), SCPoseDigging, @"Digging.", @"Connecting",
+              SCDeedDisconnect);
+    status = Status(@"{\"state\":\"connecting\",\"message\":\"no answer\"}");
+    CheckMood(SCMoodFor(status, SCTestPassed), SCPoseDigging, @"Digging.",
+              @"Trying again: no answer", SCDeedDisconnect);
+    status = Status(@"{\"state\":\"needs_login\"}");
+    CheckMood(SCMoodFor(status, SCTestPassed), SCPoseWaiting, @"At the entrance.",
+              @"Waiting for your approval", SCDeedDisconnect);
+    status = Status(@"{\"state\":\"failed\",\"message\":\"refused\"}");
+    CheckMood(SCMoodFor(status, SCTestPassed), SCPoseRock, @"Hit a rock.", @"refused",
+              SCDeedConnect);
+    status = Status(@"{}");
+    CheckMood(SCMoodFor(status, SCTestPassed), SCPoseWaiting, @"Taking a nap.", @"Not connected",
+              SCDeedConnect);
+    CheckMood(SCMoodFor(status, SCTestRunning), SCPoseDigging, @"Testing its paws.",
+              @"Checking that this iPad encrypts correctly", SCDeedNone);
+    CheckMood(SCMoodFor(status, SCTestFailed), SCPoseRock, @"Hit a rock.",
+              @"The self-test failed, so it will not connect", SCDeedTest);
+}
+
 int main(void) {
     @autoreleasepool {
         TestStatus();
@@ -109,6 +165,8 @@ int main(void) {
         TestPage();
         TestTailnetHosts();
         TestSettings();
+        TestSeen();
+        TestMood();
     }
     if (SCTestFailures == 0)
         puts("Core tests: all passed");

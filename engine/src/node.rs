@@ -8,7 +8,7 @@ use std::{
 };
 
 use serde_json::{Value, json};
-use tailscale::{AuthState, Config, Device, Error};
+use tailscale::{AuthState, Config, Device, Error, NodeStatus};
 use tokio::time::{sleep, timeout};
 
 use crate::proxy;
@@ -44,6 +44,8 @@ pub struct Peer {
     pub short_name: String,
     pub address: IpAddr,
     pub online: bool,
+    /// When an offline one was last there, in seconds since 1970, if the server says so.
+    pub last_seen: Option<i64>,
 }
 
 #[derive(Default)]
@@ -66,7 +68,8 @@ impl Status {
             State::Failed => "failed",
         };
         let peers: Vec<_> = (self.peers.iter())
-            .map(|p| json!({"name": p.short_name, "full_name": p.name, "address": p.address, "online": p.online}))
+            .map(|p| json!({"name": p.short_name, "full_name": p.name, "address": p.address, "online": p.online,
+                              "last_seen": p.last_seen}))
             .collect();
         json!({"state": state, "message": self.message, "login_url": self.login_url,
                "address": self.address, "name": self.name, "peers": peers})
@@ -207,12 +210,21 @@ async fn look(device: &Device, settings: &mut Settings, shared: &Shared) -> Resu
     }
     settings.auth_key = None;
     let me = device.self_node().await?;
+    let before = shared.status().peers.clone();
     let mut peers: Vec<_> = (device.peers().await?.iter())
         .map(|node| Peer {
             name: node.fqdn(false).to_lowercase(),
             short_name: node.hostname.to_lowercase(),
             address: node.tailnet_address.ipv4.addr().into(),
-            online: node.status == tailscale::NodeStatus::Online,
+            online: node.status == NodeStatus::Online,
+            last_seen: match node.status {
+                NodeStatus::Offline(seen) => last_seen(
+                    seen.control.map(|time| time.as_second()),
+                    seen.estimated.as_second(),
+                    before.iter().find(|p| p.name == node.fqdn(false).to_lowercase()),
+                ),
+                _ => None,
+            },
         })
         .collect();
     peers.sort_by(|a, b| (!a.online, &a.name).cmp(&(!b.online, &b.name)));
@@ -223,4 +235,32 @@ async fn look(device: &Device, settings: &mut Settings, shared: &Shared) -> Resu
     status.name = me.hostname.clone();
     status.peers = peers;
     Ok(true)
+}
+
+/// When an offline peer was last there. Short updates from the server lack the time. Then `noticed` is right, but only if
+/// we saw the peer leave; for one that was offline all along it is just when we heard of it.
+fn last_seen(told: Option<i64>, noticed: i64, before: Option<&Peer>) -> Option<i64> {
+    told.or_else(|| before.and_then(|p| if p.online { Some(noticed) } else { p.last_seen }))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn never_invents_when_a_peer_was_seen() {
+        let peer = |online, last_seen| Peer {
+            name: "a".into(),
+            short_name: "a".into(),
+            address: "100.64.0.1".parse().unwrap(),
+            online,
+            last_seen,
+        };
+        assert_eq!(last_seen(Some(5), 9, None), Some(5));
+        assert_eq!(last_seen(Some(5), 9, Some(&peer(true, None))), Some(5));
+        assert_eq!(last_seen(None, 9, Some(&peer(true, None))), Some(9));
+        assert_eq!(last_seen(None, 20, Some(&peer(false, Some(9)))), Some(9));
+        assert_eq!(last_seen(None, 9, Some(&peer(false, None))), None);
+        assert_eq!(last_seen(None, 9, None), None);
+    }
 }

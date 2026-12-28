@@ -1,7 +1,8 @@
 #import "SCStatus.h"
 
 @implementation SCPeer
-@synthesize name = _name, fullName = _fullName, address = _address, online = _online;
+@synthesize name = _name, fullName = _fullName, address = _address, online = _online,
+            lastSeen = _lastSeen;
 @end
 
 @implementation SCStatus
@@ -36,6 +37,9 @@ SCStatus *SCStatusFromJSON(NSData *json) {
             peer.address = Text(entry, @"address");
             id online = [entry objectForKey:@"online"];
             peer.online = [online isKindOfClass:[NSNumber class]] && [online boolValue];
+            id seen = [entry objectForKey:@"last_seen"];
+            if ([seen isKindOfClass:[NSNumber class]])
+                peer.lastSeen = [NSDate dateWithTimeIntervalSince1970:[seen doubleValue]];
             [peers addObject:peer];
         }
     }

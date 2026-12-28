@@ -1,4 +1,4 @@
-# old-ipad-scale
+# Mole (repository old-ipad-scale)
 
 Tailscale/Headscale client for the user's own **iPad 3 (A5X, armv7, 1 GB, iOS 9.3.6, jailbroken, AppSync)**. Objective-C and
 UIKit built on Linux with Theos, around a Rust engine (`engine/`). Read `docs/plan.md` (progress lives in its checkboxes), then
@@ -15,7 +15,8 @@ UIKit built on Linux with Theos, around a Rust engine (`engine/`). Read `docs/pl
 
 ## Layout
 
-`engine/` Rust, C interface in `scale.h` · `app/Core` logic, tested in `app/Tests` · `app/UI` screens, `SCEngine` wraps the C interface · classes start with `SC`.
+`engine/` Rust, C interface in `scale.h` · `app/Core` logic, tested in `app/Tests` · `app/UI` screens, `SCEngine` wraps the C interface · classes start with `SC`. The look: `docs/design.md`, `SCArt`;
+pictures come from `docs/mockups/src/export.py`. The app was called OldScale until 0.1.0.
 
 ## Rules
 

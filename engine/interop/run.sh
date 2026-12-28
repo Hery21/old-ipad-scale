@@ -54,7 +54,7 @@ serve() { bin/headscale -c config.yaml serve >>headscale.log 2>&1 & control=$!; 
 serve
 bin/derper -c state/derper.json -a 127.0.0.1:3340 -http-port -1 -certmode manual -certdir certs -hostname derp.test -stun >derper.log 2>&1 & pids+=($!)
 python3 -I -m http.server 8000 --bind 127.0.0.1 -d web >web.log 2>&1 & pids+=($!)
-bin/tailscaled --no-logs-no-support --tun=userspace-networking --state=peer/state --socket=peer/sock --port=41642 >peer.log 2>&1 & pids+=($!)
+bin/tailscaled --no-logs-no-support --tun=userspace-networking --state=peer/state --socket=peer/sock --port=41642 >peer.log 2>&1 & go_peer=$!; pids+=($go_peer)
 wait_for 10 "servers are up" test -S state/hs.sock -a -S peer/sock
 headscale users create test >/dev/null 2>&1
 key=$(headscale preauthkeys create -u 1 --reusable 2>/dev/null | tail -1 | tr -d '[:space:]')
@@ -80,4 +80,7 @@ wait_for 60 "notices that control is gone" last_state connecting
 serve
 wait_for 90 "running again" last_state running
 wait_for 40 "page again" page http://go-peer:8000/
+
+kill $go_peer
+wait_for 60 "says when the peer was last seen" bash -c 'tail -1 engine.log | grep -E "\"last_seen\":1[0-9]{9},\"name\":\"go-peer\",\"online\":false"'
 echo PASS

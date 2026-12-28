@@ -3,11 +3,14 @@
 @interface SCPeer : NSObject {
     NSString *_name, *_fullName, *_address;
     BOOL _online;
+    NSDate *_lastSeen;
 }
 @property (nonatomic, copy) NSString *name;
 @property (nonatomic, copy) NSString *fullName;
 @property (nonatomic, copy) NSString *address;
 @property (nonatomic) BOOL online;
+/// When an offline one was last there. Nil if the server does not say.
+@property (nonatomic, copy) NSDate *lastSeen;
 @end
 
 typedef NS_ENUM(NSInteger, SCState) {

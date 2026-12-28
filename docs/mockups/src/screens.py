@@ -2,7 +2,7 @@
 import random
 
 from px import *
-from sprites import INK, fish, icon, mole, scale
+from sprites import INK, digging, fish, icon, mole, rock, scale
 
 W, H = 384, 512
 ONLINE = [("nas", "100.64.0.3"), ("desktop", "100.64.0.4"), ("phone", "100.64.0.5"), ("pi", "100.64.0.8")]
@@ -125,22 +125,6 @@ def mole_home():
     d.text((104, y + 13), "Dig to an address", ROOM, BOLD)
     for x, name in ((90, "Setup"), (166, "Safari"), (242, "Log")):
         key(d, x, 474, 68, 24, ROOM, "#8A5A44", name, INK)
-    return image
-
-
-def digging():
-    image, d = canvas(38, 32)
-    image.paste(mole("shut").crop((0, 0, 34, 20)), (2, 10))
-    d.rectangle((1, 28, 36, 31), fill="#8A5A44")
-    for x, y in ((3, 22), (6, 16), (33, 20), (30, 12), (1, 26), (35, 25)):
-        d.rectangle((x, y, x + 2, y + 1), fill="#8A5A44")
-    return image
-
-
-def rock():
-    image, d = canvas(38, 34)
-    image.paste(mole("shut").crop((0, 0, 34, 32)), (2, 6))
-    box(d, 9, 0, 20, 10, INK), box(d, 10, 1, 18, 8, "#A39DAE"), d.rectangle((12, 1, 22, 2), fill="#CFCAD8")
     return image
 
 

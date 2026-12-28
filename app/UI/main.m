@@ -15,8 +15,10 @@
     SCLog(@"version %@", [NSBundle mainBundle].infoDictionary[@"CFBundleVersion"]);
     [NSURLProtocol registerClass:[SCProxyProtocol class]];
     self.window = [[UIWindow alloc] initWithFrame:[UIScreen mainScreen].bounds];
-    self.window.rootViewController = [[UINavigationController alloc]
+    UINavigationController *screens = [[UINavigationController alloc]
         initWithRootViewController:[[SCMainViewController alloc] init]];
+    screens.navigationBarHidden = YES;
+    self.window.rootViewController = screens;
     [self.window makeKeyAndVisible];
     return YES;
 }

@@ -1,8 +1,8 @@
-# old-ipad-scale
+# Mole
 
 A Tailscale/Headscale client for one **iPad 3 (iOS 9.3.6, 32-bit armv7, jailbroken)**. The official app needs iOS 16 and arm64.
 
-**State (25 Dec 2026):** version 0.1.0 is built and waits for its first run. **Nothing has run on the iPad yet.** On a PC the engine joins a
+**State (28 Dec 2026):** version 0.2.0 is built and waits for its first run. **Nothing has run on the iPad yet.** On a PC the engine joins a
 real Headscale, talks to a current Tailscale node and reconnects after an outage, and its cryptography passes on an emulated iPad CPU.
 
 What it does: joins a tailnet with a sign-in code or an auth key, lists your devices, opens their web pages in its own browser, and offers a local
@@ -21,7 +21,7 @@ engine/build.sh    # the engine; minutes, only after it changed
 - [docs/research.md](docs/research.md): Tailscale, Headscale, the possible engines, what was proven
 - [docs/ipa-analysis.md](docs/ipa-analysis.md): what is inside the official 1.106.5 app
 - [docs/device-checklist.md](docs/device-checklist.md): what to try on the iPad
-- [docs/design.md](docs/design.md): the look, three concepts to choose from
+- [docs/design.md](docs/design.md): the look: a mole and its tunnels
 - [docs/plan.md](docs/plan.md): how we build ours, step by step
 
 Do not hand out the IPA: it would need the licence notices of all the libraries in it.

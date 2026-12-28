@@ -52,6 +52,22 @@ def mole(eye="open"):
     return s.image
 
 
+def digging():
+    image, d = canvas(38, 32)
+    image.paste(mole("shut").crop((0, 0, 34, 20)), (2, 10))
+    d.rectangle((1, 28, 36, 31), fill="#8A5A44")
+    for x, y in ((3, 22), (6, 16), (33, 20), (30, 12), (1, 26), (35, 25)):
+        d.rectangle((x, y, x + 2, y + 1), fill="#8A5A44")
+    return image
+
+
+def rock():
+    image, d = canvas(38, 34)
+    image.paste(mole("shut").crop((0, 0, 34, 32)), (2, 6))
+    box(d, 9, 0, 20, 10, INK), box(d, 10, 1, 18, 8, "#A39DAE"), d.rectangle((12, 1, 22, 2), fill="#CFCAD8")
+    return image
+
+
 def scale(load=0, needle=0, eye="open"):
     """A kitchen scale. `needle` -1, 0, 1: nothing on it, looking, right."""
     body, dark, light = "#7CC7B2", "#559C8C", "#B2E3D3"
@@ -93,12 +109,3 @@ def icon(which):
         d.rectangle((0, 31, 37, 37), fill="#D9953A")
         image.alpha_composite(scale(needle=1), (0, 1))
     return image
-
-
-if __name__ == "__main__":
-    sheet, _ = canvas(200, 90, "#FFFFFF")
-    for i, name in enumerate(("fish", "mole", "scale")):
-        sheet.paste(icon(name), (4 + i * 44, 4))
-    for i, im in enumerate((fish("shut"), fish(dead=True), mole("shut"), scale(needle=-1, eye="shut"))):
-        sheet.alpha_composite(im, (4 + i * 44, 48))
-    up(sheet, 8).save("sprites.png")
