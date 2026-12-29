@@ -6,9 +6,10 @@
 
 - The home screen is a cut through the ground. Every device is a room at the end of a tunnel; an offline one's tunnel is caved in. The dark hole
   at the end is for whatever else can be done.
+- **Since 30 Dec the mole is a miner** (hand-placed pixels, `mockups/src/moles.py`, concept B of `mockups/mole-redesign.png`): the user found the first one looked drawn in Paint.
 - The mole has four poses and one dry line for each state; the real reason always follows it (`SCMood`, tested).
 - Setup, sign-in, browser, log and pop-ups follow the same rules. iOS keeps the keyboard and the status bar. The log is plain text on purpose.
-- Colours, fonts and drawing are in `app/UI/SCArt.m`. The poses and the icon are made by `mockups/src/export.py`.
+- Colours, fonts and drawing are in `app/UI/SCArt.m`. The poses and the icon are made by `mockups/src/export.py` from `moles.py`.
 - Nothing moves or fades: screens change at once, which also suits the old hardware.
 
 ## The three concepts

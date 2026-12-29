@@ -1,22 +1,20 @@
-"""Writes the app's pictures to Resources: the mole's poses at one image pixel per art pixel, and the icon."""
-from px import *
-from sprites import *
+"""Writes the app's pictures to Resources: the miner's four moods and the icon."""
+from moles import *
 
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../../Resources")
-poses = {
-    "up": mole().crop((0, 0, 34, 31)),
-    "digging": digging(),
-    "waiting": mole("shut").crop((0, 0, 34, 31)),
-    "rock": rock(),
-}
-for name, pose in poses.items():
-    image, _ = canvas(38, 38)
-    image.alpha_composite(pose, ((38 - pose.width) // 2, 38 - pose.height))
-    image.save(f"{OUT}/mole-{name}.png", optimize=True)
-large = up(icon("mole"), 40).convert("RGB")
+# The app shows them in 38 x 38 art pixels, which is 152 x 152 on the iPad 3: 24 cells of 6 pixels, on the bottom edge.
+for name, rows in poses().items():
+    picture = Image.new("RGBA", (152, 152))
+    picture.alpha_composite(image(rows, 6), (4, 8))
+    picture.save(f"{OUT}/mole-{name}.png", optimize=True)
+
+whole = icon(poses()["up"]).convert("RGB")
+large = whole.resize((152 * 8, 152 * 8), Image.NEAREST)
 for points in (29, 40, 76):
     for factor, end in ((1, ""), (2, "@2x")):
         side = points * factor
-        exact = side % 38 == 0
-        small = up(icon("mole"), side // 38).convert("RGB") if exact else large.resize((side, side), Image.LANCZOS)
+        if side == 152:
+            small = whole
+        else:
+            small = large.resize((side, side), Image.LANCZOS)
         small.save(f"{OUT}/Icon-{points}{end}.png", optimize=True)

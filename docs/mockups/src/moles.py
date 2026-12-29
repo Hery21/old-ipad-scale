@@ -6,7 +6,7 @@ COLORS = {
     "o": "#241A38", "d": "#3D2E5E", "f": "#584582", "l": "#7A64AC", "h": "#A58FD4",
     "e": "#0F0B18", "W": "#FFFFFF", "p": "#EE7F7C", "q": "#FFC0B0", "r": "#B5525C",
     "m": "#E9D3BC", "n": "#BC9C8C", "w": "#F7C7A2", "x": "#D08F74", "t": "#FFF3DF",
-    "k": "#8A5A44", "K": "#B57B4D", "j": "#5A3A3E", "y": "#F4B73F", "Y": "#FFE08A", "z": "#C07F24", "a": "#FFFBE0",
+    "k": "#8A5A44", "K": "#B57B4D", "j": "#5A3A3E", "y": "#F4B73F", "Y": "#FFE08A", "z": "#C07F24", "a": "#FFFBE0", "s": "#A39DAE", "S": "#CFCAD8", "u": "#777185",
 }
 
 FRONT = [  # left half; the right half is mirrored, then shaded
@@ -74,6 +74,28 @@ def icon(rows):
     out.paste("#8A5A44", (0, 136, 152, 152))
     out.alpha_composite(image(rows, 6), (4, 4))
     return out
+
+
+def poses():
+    """The miner, which the user chose: the mole of the app in its four moods."""
+    awake, shut = front(hat=True), front(hat=True, eyes="shut")
+    dirt = awake[22:]
+    empty = "." * 24
+
+    def shifted(rows, down, floor):
+        return [empty] * down + rows[:floor - down]
+
+    digging = shifted(shut, 7, 21) + ["." * 3 + "kKkkKkkKkkKkkKkkKk" + "." * 3] + dirt
+    digging = [list(r) for r in digging]
+    for x, y, c in ((2, 17, "k"), (1, 14, "K"), (4, 11, "k"), (20, 12, "K"), (22, 16, "k"), (19, 8, "k"), (21, 19, "K")):
+        for dx, dy in ((0, 0), (1, 0), (0, 1)):
+            digging[y + dy][x + dx] = c
+    rock = [
+        "........oooooooo........", ".......oSSSSSSsso.......", "......oSSsssssssso......", "......osssssssssuo......",
+        "......ouuuuuuuuuuo......", ".......oooooooooo.......",
+    ]
+    return {"up": awake, "digging": ["".join(r) for r in digging], "waiting": shut,
+            "rock": rock + shut[1:17] + dirt}
 
 
 CHOICES = {"A": front(), "B": front(hat=True), "C": SIDE}
