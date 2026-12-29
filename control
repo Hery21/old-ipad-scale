@@ -1,6 +1,6 @@
 Package: io.github.hery21.mole
 Name: Mole
-Version: 0.3.2
+Version: 0.3.3
 Architecture: iphoneos-arm
 Description: Tailscale and Headscale client for a 32-bit iPad
 Maintainer: Hery21 <Hery21@users.noreply.github.com>

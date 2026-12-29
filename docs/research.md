@@ -45,7 +45,7 @@ What it took (`engine/patches`, `engine/shim.c`):
 | Problem | Fix |
 |---|---|
 | Rust has no `armv7-apple-ios` target any more | our own target file, nightly Rust, standard library built from source |
-| On the iPad, threads that sleep in a condition variable are not woken; the engine hung at its first file (0.3.0, 29 Dec) | our own, made of dispatch semaphores, `engine/cond.c`. Why iOS's fail is not known yet |
+| On the iPad the engine hung at its first file (0.3.0 to 0.3.2): whatever waits for a helper thread was not woken. Suspected: iOS 9 loses kqueue user events that are added already triggered, which is how `mio` wakes its thread | `mio` uses a pipe, by its own switch, in `build.sh` |
 | `ring` never uses NEON on 32-bit iOS, not even with the assembly on | told it that every such device has NEON; `emulate.py` fails if it is not used |
 | tailscale-rs panics when the network drops, and expects to survive that | panics unwind, never abort |
 | It has no network monitor for iOS and cannot list peers | two small additions, with tests |

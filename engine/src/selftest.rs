@@ -71,14 +71,6 @@ fn wait<T: Send + 'static>(work: impl Future<Output = T> + Send + 'static) -> T 
 
 /// Another thread wakes a sleeping one: with and without a time limit, which nobody should reach.
 fn condition_variables() {
-    #[cfg(target_os = "ios")]
-    for timed in [false, true] {
-        unsafe extern "C" {
-            fn scale_probe_system_cond(timed: bool) -> i32;
-        }
-        // Only to know. 0 would mean that cond.c is not needed.
-        tracing::warn!("self-test: iOS's own condition variable, timed {timed}: {}", unsafe { scale_probe_system_cond(timed) });
-    }
     let shared = Arc::new((Mutex::new(0), Condvar::new()));
     let other = shared.clone();
     let thread = std::thread::spawn(move || {
@@ -102,6 +94,14 @@ fn condition_variables() {
 
 /// tokio gives file work to threads that sleep in between. Slow means that they are not woken but wait for their limit.
 fn helper_threads() {
+    #[cfg(target_os = "ios")]
+    {
+        unsafe extern "C" {
+            fn scale_probe_user_events() -> i32;
+        }
+        // Only to know: 3 would mean that build.sh no longer has to make mio use a pipe.
+        tracing::warn!("self-test: kqueue user events that arrived, of 3: {}", unsafe { scale_probe_user_events() });
+    }
     let start = Instant::now();
     wait(async {
         for _ in 0..5 {

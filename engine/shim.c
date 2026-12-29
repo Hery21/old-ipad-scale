@@ -13,3 +13,20 @@ int fclonefileat(int a, int b, const char *c, int d) { errno = ENOTSUP; return -
 int renamex_np(const char *a, const char *b, unsigned c) { errno = ENOTSUP; return -1; }
 unsigned sysdir_start_search_path_enumeration(unsigned a, unsigned b) { return 0; }
 unsigned sysdir_get_next_search_path_enumeration(unsigned a, char *b) { return 0; }
+
+/* For the self-test: wakes a kqueue three times the way mio does, and counts the times that it noticed. */
+#include <sys/event.h>
+#include <unistd.h>
+int scale_probe_user_events(void) {
+    int queue = kqueue(), noticed = 0;
+    struct kevent event, add = {0, EVFILT_USER, EV_ADD | EV_CLEAR, 0, 0, 0};
+    struct kevent wake = {0, EVFILT_USER, EV_ADD | EV_ONESHOT, NOTE_TRIGGER, 0, 0};
+    struct timespec limit = {0, 200000000};
+    kevent(queue, &add, 1, 0, 0, 0);
+    for (int i = 0; i < 3; i++) {
+        kevent(queue, &wake, 1, 0, 0, 0);
+        noticed += kevent(queue, 0, 0, &event, 1, &limit) == 1;
+    }
+    close(queue);
+    return noticed;
+}
