@@ -1,6 +1,6 @@
 # Research: Tailscale and Headscale on an iPad 3
 
-25 Dec 2026. "Proven" means it was run here on a PC. Nothing has been on the iPad.
+25 Dec 2026. "Proven" means it was run here on a PC. What was seen on the iPad has its own section.
 
 ## Tailscale and Headscale
 
@@ -63,10 +63,10 @@ The SDK needs the two fixes from `reader-ipad3/docs/environment.md`. Here `_mems
   default. Peers can be found by name inside the engine.
 - iOS is not on its list of supported platforms.
 
-## Unknown until it runs on the iPad
+## Seen on the iPad
 
-Does Rust's threading work on iOS 9 (thread-local storage, the replaced clock)? Is the real A5X as happy as the emulated CPU? Speed, memory and
-battery? The first run answers most of it.
+29 Dec 2026, 0.2.0: the app opens and its self-test passes. So Rust's threads, thread-local storage, clocks, panic recovery and async runtime work on
+iOS 9.3.6, and ring's NEON code is right on the A5X. Still unknown: joining a tailnet, speed through the tunnel, memory and battery.
 
 ## Sources
 

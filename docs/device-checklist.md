@@ -1,12 +1,12 @@
 # Device checklist
 
 What was seen on the iPad. ☐ not yet, ☑ seen working (date, version), ✗ broken.
-Nothing here has been run yet. Log: `idevicesyslog --syslog-relay -m 'SC '`. Crashes: `idevicecrashreport -e -k <dir>`.
+First run: 29 Dec 2026, version 0.2.0. Log: `idevicesyslog --syslog-relay -m 'SC '`. Crashes: `idevicecrashreport -e -k <dir>`.
 
 ## First run (0.2.0), in this order
 
-1. ☐ The app opens, and shows "Testing its paws.".
-2. ☐ The self-test passes. Note the times: they are the first speed figures. If the app disappears, the last `self-test:` line in the log names
+1. ☑ (29 Dec, 0.2.0) The app opens, and shows "Testing its paws.".
+2. ☑ (29 Dec, 0.2.0) The self-test passes, all 14 checks, in about a third of a second. Note the times: they are the first speed figures. If the app disappears, the last `self-test:` line in the log names
    the check that did it. **Until this passes the app refuses to connect.**
 3. ☐ Connect: a QR code appears. Scan it with the phone, approve the iPad. The code goes away and "The tunnel holds." shows a 100.x address.
 4. ☐ The iPad is listed on the Tailscale admin page.
@@ -24,3 +24,9 @@ Nothing here has been run yet. Log: `idevicesyslog --syslog-relay -m 'SC '`. Cra
 13. ☐ Auth key sign-in, with a one-day, single-use key.
 14. ☐ The look: the pixels are square and even, text is not cut off, and nothing overlaps, in portrait and landscape. The screens were never seen
     before this: on the PC they were only compiled.
+
+## Measured
+
+Self-test, 0.2.0, 29 Dec, milliseconds: clocks 34, threads 27, panic recovery 5, async runtime 108, ChaCha20-Poly1305 27, AES-128-GCM 24, AES-256-GCM 27,
+SHA-256 3, SHA-384 5, SHA-512 5, X25519 12, ECDSA P-256 14, ECDSA P-384 51, RSA 1. The ChaCha20 check encrypts once and decrypts twice about 70 KB, so roughly
+7 MB per second with one core, mostly in small packets.

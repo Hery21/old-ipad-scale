@@ -2,7 +2,7 @@
 
 A Tailscale/Headscale client for one **iPad 3 (iOS 9.3.6, 32-bit armv7, jailbroken)**. The official app needs iOS 16 and arm64.
 
-**State (28 Dec 2026):** version 0.2.0 is built and waits for its first run. **Nothing has run on the iPad yet.** On a PC the engine joins a
+**State (29 Dec 2026):** version 0.2.0 opens on the iPad 3 and passes its self-test there. **Joining a tailnet from it is not proven yet.** On a PC the engine joins a
 real Headscale, talks to a current Tailscale node and reconnects after an outage, and its cryptography passes on an emulated iPad CPU.
 
 What it does: joins a tailnet with a sign-in code or an auth key, lists your devices, opens their web pages in its own browser, and offers a local
