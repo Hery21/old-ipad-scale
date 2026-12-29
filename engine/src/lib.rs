@@ -90,6 +90,8 @@ pub extern "C" fn scale_set_log(log: extern "C" fn(*const c_char)) {
             Ok(())
         }
     }
+    // Otherwise a panic says so only on stderr, which iOS throws away.
+    std::panic::set_hook(Box::new(|panic| tracing::error!("panic: {panic}")));
     let _ = tracing_subscriber::fmt()
         .with_max_level(tracing_subscriber::filter::LevelFilter::WARN)
         .with_ansi(false)

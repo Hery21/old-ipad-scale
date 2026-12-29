@@ -15,7 +15,8 @@ void scale_stop(void);
 //        "last_seen": seconds since 1970, or null}]}
 char *scale_status(void);
 
-// Text, one line per check. "FAIL" starts the lines of the ones that failed. Takes a few seconds on an iPad 3.
+// Text, one line per check. "FAIL" starts the lines of the ones that failed. Takes up to a few seconds on an
+// iPad 3, and 20 more for each check that hangs.
 char *scale_selftest(void);
 // The cryptography only. 0 is good; otherwise one bit per failed check.
 uint32_t scale_selftest_crypto(void);

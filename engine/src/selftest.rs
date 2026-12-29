@@ -16,6 +16,8 @@ use ring::{
     signature::{self, UnparsedPublicKey},
 };
 
+use tailscale::{Config, Device, keys::PersistState};
+
 use crate::vectors as v;
 
 type Check = (&'static str, fn() -> bool);
@@ -38,7 +40,58 @@ const SYSTEM: &[Check] = &[
     ("threads", threads),
     ("panic recovery", || std::panic::catch_unwind(|| panic!("on purpose, by the self-test")).is_err()),
     ("async runtime", async_runtime),
+    ("log from a thread", || in_time(|| tracing::warn!("self-test: this line comes from another thread"))),
+    ("random numbers", || in_time(|| assert_ne!(PersistState::default().node_key.as_bytes(), &[0; 32]))),
+    ("timers", || in_time(|| wait(async { tokio::time::sleep(Duration::from_millis(20)).await }))),
+    ("file work", || in_time(|| wait(async { tokio::fs::read_dir(std::env::temp_dir()).await.map(drop).unwrap() }))),
+    ("key file", || in_time(key_file)),
+    ("engine start", || in_time(engine_start)),
 ];
+
+/// False if it panics, or hangs for longer than anything here should take on an iPad 3.
+fn in_time(check: impl FnOnce() + Send + 'static) -> bool {
+    let (done, waiting) = mpsc::channel();
+    std::thread::spawn(move || {
+        check();
+        let _ = done.send(());
+    });
+    waiting.recv_timeout(Duration::from_secs(20)).is_ok()
+}
+
+/// Runs it the way node.rs does: as a task on a worker, not on the thread that waits.
+fn wait<T: Send + 'static>(work: impl Future<Output = T> + Send + 'static) -> T {
+    let runtime = tokio::runtime::Builder::new_multi_thread().worker_threads(2).enable_all().build().unwrap();
+    let task = runtime.spawn(work);
+    let result = runtime.block_on(task).unwrap();
+    runtime.shutdown_timeout(Duration::from_secs(1));
+    result
+}
+
+/// Made and read back: the same keys both times.
+fn key_file() {
+    let path = std::env::temp_dir().join("selftest").join("key.json");
+    let _ = std::fs::remove_file(&path);
+    let load = || {
+        let path = path.clone();
+        wait(async move { Config::default_with_key_file(path).await.unwrap() })
+    };
+    let (made, read) = (load(), load());
+    assert_eq!(made.key_state.node_key.as_bytes(), read.key_state.node_key.as_bytes());
+    let _ = std::fs::remove_file(&path);
+}
+
+/// All of the engine, up to the first call to a server that is not there.
+fn engine_start() {
+    wait(async {
+        let config = Config { control_server_url: "https://127.0.0.1:1".parse().unwrap(), ..Config::default() };
+        let start = tokio::time::timeout(Duration::from_secs(5), Device::new(&config, None)).await;
+        if let Ok(Ok(device)) = start {
+            device.force_shutdown(Some(Duration::from_secs(1))).await;
+        } else {
+            tracing::warn!("self-test: without a server, starting ends with {:?}", start.map(|r| r.map(drop)));
+        }
+    });
+}
 
 /// One line per check: `ok   12 ms  name` or `FAIL  12 ms  name`.
 pub fn report() -> String {

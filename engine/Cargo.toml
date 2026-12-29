@@ -13,6 +13,7 @@ tailscale = "=0.8.1"
 tokio = { version = "1", features = ["rt-multi-thread", "net", "io-util", "time"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+futures-util = "0.3"
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", default-features = false, features = ["fmt"] }
 # For the self-test

@@ -12,7 +12,9 @@ if [ ! -x work/bin/derper ]; then
     (cd "$(module github.com/juanfont/headscale@$HEADSCALE)" && CGO_ENABLED=0 go build -o "$work/bin/" ./cmd/headscale)
     (cd "$(module tailscale.com@$TAILSCALE)" && CGO_ENABLED=0 go build -o "$work/bin/" ./cmd/{tailscale,tailscaled,derper})
 fi
-cargo build --release --locked
+# TARGET=i686-unknown-linux-gnu tests a 32-bit engine, like the iPad's. Needs gcc-multilib and that rustup target.
+target=${TARGET:-$(rustc -vV | sed -n "s/host: //p")}
+cargo build --release --locked --target "$target"
 cd work
 rm -rf state peer && mkdir state peer && echo 'hello from the Go peer' >web/index.html
 openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -days 30 -subj /CN=derp.test \
@@ -62,7 +64,7 @@ key=$(headscale preauthkeys create -u 1 --reusable 2>/dev/null | tail -1 | tr -d
 bin/tailscale --socket=peer/sock up --login-server=http://127.0.0.1:8080 --auth-key="$key" --hostname=go-peer
 peer=$(bin/tailscale --socket=peer/sock ip -4)
 
-../target/release/interop "{\"key_file\": \"$work/state/engine.json\", \"control_url\": \"http://127.0.0.1:8080\",
+"../target/$target/release/interop" "{\"key_file\": \"$work/state/engine.json\", \"control_url\": \"http://127.0.0.1:8080\",
     \"hostname\": \"engine-under-test\", \"auth_key\": null, \"proxy_port\": 18055,
     \"bridges\": [{\"port\": 13390, \"host\": \"go-peer\", \"to\": 8001}, {\"port\": 13391, \"host\": \"nobody\", \"to\": 8001}]}" >engine.log 2>engine.err & pids+=($!)
 wait_for 15 "asks for a login" last_state needs_login

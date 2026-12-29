@@ -2,11 +2,13 @@
 
 use std::{
     net::IpAddr,
+    panic::AssertUnwindSafe,
     path::PathBuf,
     sync::{Arc, Mutex, MutexGuard},
     time::Duration,
 };
 
+use futures_util::FutureExt;
 use serde_json::{Value, json};
 use tailscale::{AuthState, Config, Device, Error, NodeStatus};
 use tokio::time::{sleep, timeout};
@@ -152,7 +154,8 @@ enum End {
 async fn keep_connected(mut settings: Settings, shared: Arc<Shared>) {
     let mut pause = Duration::from_secs(1);
     loop {
-        let end = connect(&mut settings, &shared).await;
+        let attempt = AssertUnwindSafe(connect(&mut settings, &shared)).catch_unwind();
+        let end = attempt.await.unwrap_or_else(|_| End::Lost("Mole broke; the log says where".into(), false));
         if let Some(device) = shared.device() {
             shared.set_device(None);
             device.force_shutdown(Some(Duration::from_secs(3))).await;
@@ -174,10 +177,12 @@ async fn keep_connected(mut settings: Settings, shared: Arc<Shared>) {
 }
 
 async fn connect(settings: &mut Settings, shared: &Shared) -> End {
-    let mut config = match Config::default_with_key_file(&settings.key_file).await {
-        Ok(config) => config,
-        Err(e) => return End::Fatal(e.to_string()),
+    let mut config = match timeout(PATIENCE, Config::default_with_key_file(&settings.key_file)).await {
+        Ok(Ok(config)) => config,
+        Ok(Err(e)) => return End::Fatal(e.to_string()),
+        Err(_) => return End::Lost("the key file does not answer".into(), false),
     };
+    tracing::warn!("keys are ready, calling the server");
     config.control_server_url = match settings.control_url.parse() {
         Ok(url) => url,
         Err(e) => return End::Fatal(format!("server address: {e}")),
