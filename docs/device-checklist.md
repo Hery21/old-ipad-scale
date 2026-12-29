@@ -27,7 +27,7 @@ First run: 29 Dec 2026, version 0.2.0. Log: `idevicesyslog --syslog-relay -m 'SC
 15. ☐ (0.2.1) Guide: every topic opens, scrolls, and shows no cut-off text.
 16. ☐ (0.2.1) A double tap on Connect does not stop it.
 17. ☑ (29 Dec, told by the user) Microsoft Remote Desktop on the iPad controls a computer on the same network, without Mole.
-18. ☐ (0.3.0) The same through Mole: 127.0.0.1:3390, first on the home network, then away from it. Is it quick enough?
+18. ☑ (30 Dec, 0.3.3) Through Mole, the iPad controls the Ubuntu desktop (Desktop Sharing), once the shared screen is 1024x768. ☐ Away from the home network. ☐ Is it quick enough?
 19. ☐ (0.3.0) Mole stays connected for half an hour behind Remote Desktop, also when that plays sound.
 
 ## Measured
