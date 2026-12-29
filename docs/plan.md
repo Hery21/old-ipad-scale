@@ -21,7 +21,7 @@ in the `@interface`, and `@synthesize`.
 - [x] Theos app: server, auth key, Connect, log with `SC` in front
 - [x] Self-test of the cryptography, clocks, threads, panic recovery and async runtime. The app does not connect before it passed
 - [x] The crypto part passes on an emulated Cortex-A9, with the iPad's own machine code (`engine/emulate.py`)
-- [ ] **(iPad)** Steps 1 to 4 of the [checklist](device-checklist.md)
+- [x] **(iPad)** Steps 1 to 4 of the [checklist](device-checklist.md)
 
 If a check of the assembly fails, turn it off in `ring.patch` and use plain C, slower. If Rust itself fails on iOS 9, stop and look at MicroLink.
 

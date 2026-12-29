@@ -99,7 +99,7 @@ fn helper_threads() {
         unsafe extern "C" {
             fn scale_probe_user_events() -> i32;
         }
-        // Only to know: 3 would mean that build.sh no longer has to make mio use a pipe.
+        // Only to know. All 3 arrive on the iPad 3, so this alone is not why mio needs its pipe there.
         tracing::warn!("self-test: kqueue user events that arrived, of 3: {}", unsafe { scale_probe_user_events() });
     }
     let start = Instant::now();

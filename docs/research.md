@@ -45,7 +45,7 @@ What it took (`engine/patches`, `engine/shim.c`):
 | Problem | Fix |
 |---|---|
 | Rust has no `armv7-apple-ios` target any more | our own target file, nightly Rust, standard library built from source |
-| On the iPad the engine hung at its first file (0.3.0 to 0.3.2): whatever waits for a helper thread was not woken. Suspected: iOS 9 loses kqueue user events that are added already triggered, which is how `mio` wakes its thread | `mio` uses a pipe, by its own switch, in `build.sh` |
+| On the iPad the engine hung at its first file (0.3.0 to 0.3.2): whatever waited for a helper thread was not woken | `mio` wakes its thread through a pipe, by its own switch in `build.sh`. Fixed it at once (0.3.3). **The exact cause is not known:** iOS's condition variables work, and so do kqueue user events when they are sent one after another; perhaps they are lost while a thread sleeps in `kevent` |
 | `ring` never uses NEON on 32-bit iOS, not even with the assembly on | told it that every such device has NEON; `emulate.py` fails if it is not used |
 | tailscale-rs panics when the network drops, and expects to survive that | panics unwind, never abort |
 | It has no network monitor for iOS and cannot list peers | two small additions, with tests |
@@ -67,7 +67,9 @@ The SDK needs the two fixes from `reader-ipad3/docs/environment.md`. Here `_mems
 ## Seen on the iPad
 
 29 Dec 2026, 0.2.0: the app opens and its self-test passes. So Rust's threads, thread-local storage, clocks, panic recovery and async runtime work on
-iOS 9.3.6, and ring's NEON code is right on the A5X. Still unknown: joining a tailnet, speed through the tunnel, memory and battery.
+iOS 9.3.6, and ring's NEON code is right on the A5X. The same day 0.3.3 signed in with
+the QR code, joined the user's tailnet, and was seen by another computer in it. It connects again in 3 to 5 seconds. Still unknown: speed through the
+tunnel, memory and battery.
 
 ## Sources
 

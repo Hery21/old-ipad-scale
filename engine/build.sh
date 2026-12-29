@@ -16,8 +16,8 @@ rustup toolchain list | grep -q "^$RUST" || rustup toolchain install "$RUST" --p
 export CC_armv7_apple_ios=$PWD/cc.sh AR_armv7_apple_ios=${AR:-llvm-ar} SDKROOT=$SDK
 # rustc refuses less than 10.0. shim.c has what is newer than 9, and the link below is for 9.0.
 export IPHONEOS_DEPLOYMENT_TARGET=10.0
-# mio wakes its thread with a kqueue user event that it adds already triggered. iOS 9 loses it from the second time on, and
-# everything that waits for a helper thread hangs. A pipe works.
+# With mio's usual way to wake its thread, kqueue user events, the engine hangs on iOS 9.3.6 at the first thing that waits for
+# a helper thread. With a pipe it does not. See docs/research.md: the exact cause is not known.
 export RUSTFLAGS="--cfg mio_unsupported_force_waker_pipe"
 cargo "+$RUST" build --locked --release -Zbuild-std=std,panic_unwind -Zjson-target-spec --target armv7-apple-ios.json
 mkdir -p out && rm -f out/*

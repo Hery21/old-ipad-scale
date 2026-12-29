@@ -8,8 +8,8 @@ First run: 29 Dec 2026, version 0.2.0. Log: `idevicesyslog --syslog-relay -m 'SC
 1. ☑ (29 Dec, 0.2.0) The app opens, and shows "Testing its paws.".
 2. ☑ (29 Dec, 0.2.0) The self-test passes, all 14 checks, in about a third of a second. Note the times: they are the first speed figures. If the app disappears, the last `self-test:` line in the log names
    the check that did it. **Until this passes the app refuses to connect.**
-3. ☐ Connect: a QR code appears. Scan it with the phone, approve the iPad. The code goes away and "The tunnel holds." shows a 100.x address.
-4. ☐ The iPad is listed on the Tailscale admin page.
+3. ☑ (29 Dec, 0.3.3) Connect: a QR code appears. Scan it with the phone, approve the iPad. The code goes away and "The tunnel holds." shows a 100.x address.
+4. ☑ (29 Dec, 0.3.3) The iPad is listed on the Tailscale admin page.
 5. ☐ The devices are listed, those online first; the tunnels of offline ones are caved in and say when they were last seen.
 6. ☐ A device's room, then "Web page", opens its page. Try "Dig to an address" with `name:port` too.
 
