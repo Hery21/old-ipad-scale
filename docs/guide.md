@@ -16,10 +16,27 @@ Confirm on your phone. The code on the iPad goes away by itself.
 **4. Done**  
 Your devices appear as rooms. From now on Mole connects by itself when you open it. Tailscale asks you to approve again after about six months, unless you turn off key expiry for this iPad on its admin page.
 
-## Open a device
+## Control a computer
 
-**Tap a room**  
-Mole opens that device's web page in its own browser. It works for devices that serve one, such as a NAS, a router or a home server.
+**1. Allow it on the computer**  
+Windows: Settings, System, Remote Desktop. Windows Home does not have it. Ubuntu: Settings, System, Remote Desktop. Tailscale has to run on it too.
+
+**2. Turn it on in Mole**  
+Tap the computer's room, then Remote desktop. Mole gives it an address on this iPad, such as 127.0.0.1:3390, and copies it.
+
+**3. Add it once**  
+In Microsoft Remote Desktop, add a desktop and paste that address as its name. It stays the same, so you do this only once for each computer.
+
+**4. Every time after that**  
+Open Mole and wait for: The tunnel holds. Then open Microsoft Remote Desktop and tap the computer. Mole goes on in the background.
+
+**At home**  
+On the same Wi-Fi you can also use the computer's own address, without Mole.
+
+## Open a web page
+
+**Tap a room, then Web page**  
+For devices that serve one, such as a NAS, a router or a home server.
 
 **Add a port**  
 Many pages live on a port. Tap Dig to an address and type the name and the port, such as nas:5000.
@@ -80,6 +97,9 @@ Tap Show the sign-in code. If that is not there, Mole has not reached the server
 **A page does not open**  
 Try it with the port, such as nas:5000. Check that the device serves a web page at all: open it from another device.
 
+**Remote desktop fails**  
+Mole must say that the tunnel holds, and the computer must be awake. Use the address with the port, such as 127.0.0.1:3390.
+
 **Mole closes at once**  
 The jailbreak is off after every restart of the iPad. Run Carbon, then open Mole.
 
@@ -89,7 +109,7 @@ Tap Log and read the last lines. Do not post them in public: they can contain si
 ## What Mole cannot do
 
 **Other apps**  
-Only Mole's browser and Safari can reach your devices. Mole is not a VPN for the whole iPad.
+Mole is not a VPN for the whole iPad. Only Mole's browser, Safari and remote desktop can reach your devices.
 
 **Reaching this iPad**  
 Your other devices see it in their list, but there is nothing on it to open.

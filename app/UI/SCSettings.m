@@ -22,6 +22,13 @@ static NSUserDefaults *Defaults(void) {
     [Defaults() setObject:hostname forKey:@"Hostname"];
 }
 
++ (NSDictionary *)bridges {
+    return [Defaults() dictionaryForKey:@"Bridges"] ?: @{};
+}
++ (void)setBridges:(NSDictionary *)bridges {
+    [Defaults() setObject:bridges forKey:@"Bridges"];
+}
+
 + (BOOL)connects {
     return [Defaults() boolForKey:@"Connects"];
 }

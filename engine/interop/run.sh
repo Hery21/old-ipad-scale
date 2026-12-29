@@ -54,6 +54,7 @@ serve() { bin/headscale -c config.yaml serve >>headscale.log 2>&1 & control=$!; 
 serve
 bin/derper -c state/derper.json -a 127.0.0.1:3340 -http-port -1 -certmode manual -certdir certs -hostname derp.test -stun >derper.log 2>&1 & pids+=($!)
 python3 -I -m http.server 8000 --bind 127.0.0.1 -d web >web.log 2>&1 & pids+=($!)
+python3 -I ../echo.py serve 8001 >echo.log 2>&1 & pids+=($!)
 bin/tailscaled --no-logs-no-support --tun=userspace-networking --state=peer/state --socket=peer/sock --port=41642 >peer.log 2>&1 & go_peer=$!; pids+=($go_peer)
 wait_for 10 "servers are up" test -S state/hs.sock -a -S peer/sock
 headscale users create test >/dev/null 2>&1
@@ -62,7 +63,8 @@ bin/tailscale --socket=peer/sock up --login-server=http://127.0.0.1:8080 --auth-
 peer=$(bin/tailscale --socket=peer/sock ip -4)
 
 ../target/release/interop "{\"key_file\": \"$work/state/engine.json\", \"control_url\": \"http://127.0.0.1:8080\",
-    \"hostname\": \"engine-under-test\", \"auth_key\": null, \"proxy_port\": 18055}" >engine.log 2>engine.err & pids+=($!)
+    \"hostname\": \"engine-under-test\", \"auth_key\": null, \"proxy_port\": 18055,
+    \"bridges\": [{\"port\": 13390, \"host\": \"go-peer\", \"to\": 8001}, {\"port\": 13391, \"host\": \"nobody\", \"to\": 8001}]}" >engine.log 2>engine.err & pids+=($!)
 wait_for 15 "asks for a login" last_state needs_login
 id=$(grep -oE '"login_url":"[^"]+' engine.log | tail -1 | sed 's#.*/##')
 headscale auth register --user test --auth-id "$id" >/dev/null 2>register.err || { cat register.err; fail register; }
@@ -73,6 +75,8 @@ page "http://$peer:8000/" >/dev/null && echo "ok: page by address" || fail "page
 page -p "http://$peer:8000/" >/dev/null && echo "ok: page through CONNECT" || fail CONNECT
 curl -s --noproxy '' http://127.0.0.1:18055/proxy.pac | grep -q '"go-peer":true' && echo "ok: proxy.pac" || fail proxy.pac
 curl -s --noproxy '' -x http://127.0.0.1:18055 http://127.0.0.1:8000/ | grep -q hello && echo "ok: outside the tailnet" || fail outside
+python3 -I ../echo.py check 13390 && echo "ok: 4 MB through the bridge, both ways at once" || fail bridge
+python3 -I ../echo.py closed 13391 && echo "ok: a bridge to nobody just closes" || fail 'bridge to nobody'
 bin/tailscale --socket=peer/sock status | grep engine-under-test
 
 kill $control; wait $control 2>/dev/null || true
@@ -80,6 +84,7 @@ wait_for 60 "notices that control is gone" last_state connecting
 serve
 wait_for 90 "running again" last_state running
 wait_for 40 "page again" page http://go-peer:8000/
+python3 -I ../echo.py check 13390 && echo "ok: the bridge again" || fail "bridge again"
 
 kill $go_peer
 wait_for 60 "says when the peer was last seen" bash -c 'tail -1 engine.log | grep -E "\"last_seen\":1[0-9]{9},\"name\":\"go-peer\",\"online\":false"'

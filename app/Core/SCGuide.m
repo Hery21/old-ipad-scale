@@ -45,14 +45,30 @@ static NSArray *MakeTopics(void) {
                                    @"its admin page."),
               ]),
         Topic(
-            @"Open a device",
+            @"Control a computer",
             @[
-                Item(@"Tap a room", @"Mole opens that device's web page in its own browser. It "
-                                    @"works for devices that serve one, such "
-                                    @"as a NAS, a router or a home server."),
+                Item(@"1. Allow it on the computer",
+                     @"Windows: Settings, System, Remote Desktop. Windows Home does not have it. "
+                     @"Ubuntu: Settings, System, Remote Desktop. Tailscale has to run on it too."),
+                Item(@"2. Turn it on in Mole",
+                     @"Tap the computer's room, then Remote desktop. Mole gives it an address on "
+                     @"this iPad, such as 127.0.0.1:3390, and copies it."),
+                Item(@"3. Add it once",
+                     @"In Microsoft Remote Desktop, add a desktop and paste that address as its "
+                     @"name. It stays the same, so you do this only once for each computer."),
+                Item(@"4. Every time after that",
+                     @"Open Mole and wait for: The tunnel holds. Then open Microsoft Remote "
+                     @"Desktop and tap the computer. Mole goes on in the background."),
+                Item(@"At home", @"On the same Wi-Fi you can also use the computer's own address, "
+                                 @"without Mole."),
+            ]),
+        Topic(
+            @"Open a web page",
+            @[
+                Item(@"Tap a room, then Web page",
+                     @"For devices that serve one, such as a NAS, a router or a home server."),
                 Item(@"Add a port", @"Many pages live on a port. Tap Dig to an address and type "
-                                    @"the name and the port, such as "
-                                    @"nas:5000."),
+                                    @"the name and the port, such as nas:5000."),
                 Item(@"Caved-in tunnels",
                      @"That device is off or not connected. The room says when it was last seen."),
             ]),
@@ -101,6 +117,9 @@ static NSArray *MakeTopics(void) {
                   Item(@"A page does not open", @"Try it with the port, such as nas:5000. Check "
                                                 @"that the device serves a web page at all: "
                                                 @"open it from another device."),
+                  Item(@"Remote desktop fails",
+                       @"Mole must say that the tunnel holds, and the computer must be awake. Use "
+                       @"the address with the port, such as 127.0.0.1:3390."),
                   Item(@"Mole closes at once", @"The jailbreak is off after every restart of the "
                                                @"iPad. Run Carbon, then open Mole."),
                   Item(@"Something else", @"Tap Log and read the last lines. Do not post them in "
@@ -109,8 +128,8 @@ static NSArray *MakeTopics(void) {
               ]),
         Topic(@"What Mole cannot do",
               @[
-                  Item(@"Other apps", @"Only Mole's browser and Safari can reach your devices. "
-                                      @"Mole is not a VPN for the whole iPad."),
+                  Item(@"Other apps", @"Mole is not a VPN for the whole iPad. Only Mole's browser, "
+                                      @"Safari and remote desktop can reach your devices."),
                   Item(@"Reaching this iPad", @"Your other devices see it in their list, but there "
                                               @"is nothing on it to open."),
                   Item(@"Exit nodes and subnets",

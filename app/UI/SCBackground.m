@@ -28,6 +28,18 @@ static NSData *Silence(void) {
 
 void SCUpdateBackground(void) {
     static AVAudioPlayer *player;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{
+        // A call, or a remote desktop with sound, stops ours. Without it iOS would put us to sleep.
+        [[NSNotificationCenter defaultCenter]
+            addObserverForName:AVAudioSessionInterruptionNotification
+                        object:nil
+                         queue:[NSOperationQueue mainQueue]
+                    usingBlock:^(NSNotification *note) {
+                        SCLog(@"background: sound interrupted");
+                        SCUpdateBackground();
+                    }];
+    });
     BOOL wanted = SCSettings.runsInBackground && SCSettings.connects;
     if (wanted == player.playing)
         return;

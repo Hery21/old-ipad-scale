@@ -5,8 +5,8 @@ A Tailscale/Headscale client for one **iPad 3 (iOS 9.3.6, 32-bit armv7, jailbrok
 **State (29 Dec 2026):** version 0.2.0 opened on the iPad 3 and passed its self-test there. **Joining a tailnet from it is not proven yet.** On a PC the engine joins a
 real Headscale, talks to a current Tailscale node and reconnects after an outage, and its cryptography passes on an emulated iPad CPU.
 
-What it does: joins a tailnet with a sign-in code or an auth key, lists your devices, opens their web pages in its own browser, and offers a local
-proxy for Safari. It is not a system-wide VPN.
+What it does: joins a tailnet with a sign-in code or an auth key, lists your devices, opens their web pages in its own browser, and gives each
+computer an address that Microsoft Remote Desktop on the iPad can use, and offers a local proxy for Safari. It is not a system-wide VPN.
 
 ## Build
 

@@ -16,6 +16,11 @@ NSURL *SCPageFromText(NSString *text);
 /// Whether the proxy must fetch from this host. `peers` are SCPeer objects.
 BOOL SCIsTailnetHost(NSString *host, NSArray *peers);
 
-/// The settings for `scale_start`. The key may be nil.
+/// A free port on this iPad for a bridge to another computer. `bridges` has the ports in use, by
+/// the computer's full name.
+NSInteger SCFreeBridgePort(NSDictionary *bridges);
+
+/// The settings for `scale_start`. The key and the bridges may be nil. Bridges lead to the remote
+/// desktop port.
 NSData *SCEngineSettings(NSString *keyFile, NSString *server, NSString *hostname, NSString *authKey,
-                         NSInteger proxyPort);
+                         NSInteger proxyPort, NSDictionary *bridges);

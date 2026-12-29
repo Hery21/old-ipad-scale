@@ -3,6 +3,7 @@
 #import "SCArt.h"
 #import "SCBackground.h"
 #import "SCBrowserViewController.h"
+#import "SCDeviceViewController.h"
 #import "SCDialog.h"
 #import "SCEngine.h"
 #import "SCGuideViewController.h"
@@ -249,7 +250,7 @@ static NSString *const SeeFailure = @"See what failed", *const DigToAddress = @"
 - (void)didTapRow:(SCRow *)row {
     NSUInteger index = [_rows indexOfObjectIdenticalTo:row];
     if (index < _peers.count)
-        return [self open:_peers[index].name];
+        return [self show:[[SCDeviceViewController alloc] initWithPeer:_peers[index]]];
     NSString *extra = _extras[index - _peers.count];
     if (extra == SeeFailure)
         [self showReport];

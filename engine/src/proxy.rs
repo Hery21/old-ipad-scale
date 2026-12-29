@@ -22,25 +22,65 @@ const CONNECT_TIMEOUT: Duration = Duration::from_secs(20);
 trait Stream: AsyncRead + AsyncWrite + Unpin + Send {}
 impl<T: AsyncRead + AsyncWrite + Unpin + Send> Stream for T {}
 
+/// A port on this device that leads to one port of a peer, for apps that know nothing of the tailnet.
+#[derive(serde::Deserialize)]
+pub struct Bridge {
+    port: u16,
+    host: String,
+    to: u16,
+}
+
 pub async fn serve(port: u16, shared: Arc<Shared>) {
-    let listener = loop {
+    let listener = listen(port).await;
+    loop {
+        let client = accept(&listener).await;
+        let shared = shared.clone();
+        tokio::spawn(async move { drop(handle(client, port, &shared).await) });
+    }
+}
+
+pub async fn serve_bridge(bridge: Bridge, shared: Arc<Shared>) {
+    let listener = listen(bridge.port).await;
+    let bridge = Arc::new(bridge);
+    loop {
+        let client = accept(&listener).await;
+        let (bridge, shared) = (bridge.clone(), shared.clone());
+        tokio::spawn(async move {
+            if let Err(e) = cross(client, &bridge, &shared).await {
+                tracing::warn!("bridge to {}:{}: {e}", bridge.host, bridge.to);
+            }
+        });
+    }
+}
+
+async fn cross(mut client: TcpStream, bridge: &Bridge, shared: &Shared) -> Result<()> {
+    client.set_nodelay(true)?; // taps and key strokes are small
+    // Never by any other way than the tailnet: the name could mean something else outside.
+    let Some(address) = tailnet_address(&bridge.host, &shared.status().peers) else {
+        return Err(Error::new(ErrorKind::NotConnected, "not in the tailnet now"));
+    };
+    let mut peer = timeout(CONNECT_TIMEOUT, dial(address, bridge.to, shared)).await??;
+    copy_bidirectional(&mut client, &mut peer).await?;
+    Ok(())
+}
+
+async fn listen(port: u16) -> TcpListener {
+    loop {
         match TcpListener::bind((Ipv4Addr::LOCALHOST, port)).await {
-            Ok(listener) => break listener,
-            Err(e) => tracing::error!("proxy port {port}: {e}"),
+            Ok(listener) => return listener,
+            Err(e) => tracing::error!("port {port}: {e}"),
         }
         sleep(Duration::from_secs(2)).await;
-    };
+    }
+}
+
+async fn accept(listener: &TcpListener) -> TcpStream {
     loop {
         match listener.accept().await {
-            Ok((client, _)) => {
-                let shared = shared.clone();
-                tokio::spawn(async move { drop(handle(client, port, &shared).await) });
-            }
-            Err(e) => {
-                tracing::warn!("proxy: {e}");
-                sleep(Duration::from_millis(200)).await;
-            }
+            Ok((client, _)) => return client,
+            Err(e) => tracing::warn!("accept: {e}"),
         }
+        sleep(Duration::from_millis(200)).await;
     }
 }
 
@@ -79,9 +119,12 @@ async fn connect(host: &str, port: u16, shared: &Shared) -> Result<Box<dyn Strea
     let Some(address) = tailnet_address(host, &shared.status().peers) else {
         return Ok(Box::new(TcpStream::connect((host, port)).await?));
     };
+    Ok(Box::new(dial(address, port, shared).await?))
+}
+
+async fn dial(address: IpAddr, port: u16, shared: &Shared) -> Result<impl Stream + use<>> {
     let device = shared.device().ok_or(Error::new(ErrorKind::NotConnected, "not connected to the tailnet"))?;
-    let stream = device.tcp_connect(SocketAddr::new(address, port)).await.map_err(Error::other)?;
-    Ok(Box::new(stream))
+    device.tcp_connect(SocketAddr::new(address, port)).await.map_err(Error::other)
 }
 
 /// Where `host` is in the tailnet, or nothing if it is not there.

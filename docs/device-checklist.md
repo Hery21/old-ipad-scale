@@ -11,7 +11,7 @@ First run: 29 Dec 2026, version 0.2.0. Log: `idevicesyslog --syslog-relay -m 'SC
 3. ☐ Connect: a QR code appears. Scan it with the phone, approve the iPad. The code goes away and "The tunnel holds." shows a 100.x address.
 4. ☐ The iPad is listed on the Tailscale admin page.
 5. ☐ The devices are listed, those online first; the tunnels of offline ones are caved in and say when they were last seen.
-6. ☐ Tapping a device that has a web page opens it. Try "Dig to an address" with `name:port` too.
+6. ☐ A device's room, then "Web page", opens its page. Try "Dig to an address" with `name:port` too.
 
 ## Then
 
@@ -26,6 +26,9 @@ First run: 29 Dec 2026, version 0.2.0. Log: `idevicesyslog --syslog-relay -m 'SC
     before this: on the PC they were only compiled.
 15. ☐ (0.2.1) Guide: every topic opens, scrolls, and shows no cut-off text.
 16. ☐ (0.2.1) A double tap on Connect does not stop it.
+17. ☑ (29 Dec, told by the user) Microsoft Remote Desktop on the iPad controls a computer on the same network, without Mole.
+18. ☐ (0.3.0) The same through Mole: 127.0.0.1:3390, first on the home network, then away from it. Is it quick enough?
+19. ☐ (0.3.0) Mole stays connected for half an hour behind Remote Desktop, also when that plays sound.
 
 ## Measured
 

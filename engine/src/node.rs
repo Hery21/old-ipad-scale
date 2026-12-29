@@ -25,6 +25,8 @@ pub struct Settings {
     /// Used until the first successful sign-in, then forgotten.
     auth_key: Option<String>,
     proxy_port: u16,
+    #[serde(default)]
+    bridges: Vec<proxy::Bridge>,
 }
 
 #[derive(Default, Clone, Copy, PartialEq)]
@@ -110,7 +112,7 @@ pub struct Running {
 }
 
 impl Running {
-    pub fn start(settings: Settings) -> std::io::Result<Self> {
+    pub fn start(mut settings: Settings) -> std::io::Result<Self> {
         let runtime = tokio::runtime::Builder::new_multi_thread()
             .worker_threads(2)
             .enable_all()
@@ -118,6 +120,9 @@ impl Running {
         let shared = Arc::new(Shared::default());
         shared.set(State::Connecting, "");
         runtime.spawn(proxy::serve(settings.proxy_port, shared.clone()));
+        for bridge in std::mem::take(&mut settings.bridges) {
+            runtime.spawn(proxy::serve_bridge(bridge, shared.clone()));
+        }
         runtime.spawn(keep_connected(settings, shared.clone()));
         Ok(Self { runtime: Some(runtime), shared })
     }

@@ -88,19 +88,40 @@ static void TestTailnetHosts(void) {
 }
 
 static void TestSettings(void) {
-    NSData *json = SCEngineSettings(@"/a \"b\"", @"https://c", @"d", @" key\n", 8055);
+    NSData *json = SCEngineSettings(@"/a \"b\"", @"https://c", @"d", @" key\n", 8055, nil);
     NSDictionary *expected = @{
         @"key_file" : @"/a \"b\"",
         @"control_url" : @"https://c",
         @"hostname" : @"d",
         @"auth_key" : @"key",
-        @"proxy_port" : [NSNumber numberWithInteger:8055]
+        @"proxy_port" : [NSNumber numberWithInteger:8055],
+        @"bridges" : @[]
     };
     SCAssertEqual([NSJSONSerialization JSONObjectWithData:json options:0 error:NULL], expected);
-    json = SCEngineSettings(@"a", @"b", @"c", @" ", 1);
+    json = SCEngineSettings(@"a", @"b", @"c", @" ", 1, nil);
     SCAssertEqual([[NSJSONSerialization JSONObjectWithData:json options:0
                                                      error:NULL] objectForKey:@"auth_key"],
                   nil);
+}
+
+static void TestBridges(void) {
+    NSDictionary *none = @{};
+    SCAssert(SCFreeBridgePort(none) == 3390);
+    NSDictionary *two = [NSDictionary
+        dictionaryWithObjectsAndKeys:[NSNumber numberWithInteger:3390], @"a.test",
+                                     [NSNumber numberWithInteger:3392], @"b.test", nil];
+    SCAssert(SCFreeBridgePort(two) ==
+             3391); // the others keep theirs: they are saved in the remote desktop app
+    NSData *json = SCEngineSettings(@"a", @"b", @"c", nil, 1, two);
+    NSArray *bridges = [[NSJSONSerialization JSONObjectWithData:json options:0
+                                                          error:NULL] objectForKey:@"bridges"];
+    SCAssert(bridges.count == 2);
+    NSDictionary *first = @{
+        @"host" : @"a.test",
+        @"port" : [NSNumber numberWithInteger:3390],
+        @"to" : [NSNumber numberWithInteger:3389]
+    };
+    SCAssert([bridges containsObject:first]);
 }
 
 static void TestSeen(void) {
@@ -196,6 +217,7 @@ int main(int argc, char **argv) {
         TestTailnetHosts();
         TestSettings();
         TestSeen();
+        TestBridges();
         TestMood();
         TestGuide();
     }

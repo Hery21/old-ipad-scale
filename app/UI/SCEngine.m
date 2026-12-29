@@ -95,8 +95,8 @@ static void LogLine(const char *line) {
 - (void)startWithServer:(NSString *)server
                hostname:(NSString *)hostname
                 authKey:(NSString *)authKey {
-    NSData *settings =
-        SCEngineSettings([self keyFileForServer:server], server, hostname, authKey, SCProxyPort);
+    NSData *settings = SCEngineSettings([self keyFileForServer:server], server, hostname, authKey,
+                                        SCProxyPort, SCSettings.bridges);
     NSString *json = [[NSString alloc] initWithData:settings encoding:NSUTF8StringEncoding];
     _runs = scale_start(json.UTF8String);
     if (!_runs)

@@ -36,6 +36,12 @@ If a check of the assembly fails, turn it off in `ring.patch` and use plain C, s
 - [x] The look, chosen by the user on 28 Dec: the mole. New name: Mole. All screens and pop-ups, and the icon
 - [ ] **(iPad)** The look, judged on the real screen: is the pixel type easy to read?
 
+## M2b: Remote desktop, what the user wants the app for
+
+- [x] Bridges: a fixed port on 127.0.0.1 for each computer leads to its port 3389 through the tailnet. Tested on the PC with 4 MB both ways at once
+- [x] A page for each device: remote desktop, web page
+- [ ] **(iPad)** Control Ubuntu and Windows with Microsoft Remote Desktop through Mole
+
 ## M3: Reaching other apps
 
 Three ways, cheapest first. Try each as a small experiment before choosing.

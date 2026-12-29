@@ -5,7 +5,8 @@
 
 // Join the tailnet and keep it joined, replacing a node that already runs. Blocks for up to a second.
 // `settings` is JSON: {"key_file": path, "control_url": "https://...", "hostname": name, "proxy_port": number,
-//                      "auth_key": text or null}. False if it could not even begin.
+//                      "auth_key": text or null,
+//                      "bridges": [{"port": on 127.0.0.1, "host": a peer, "to": its port}], or none}. False if it could not even begin.
 bool scale_start(const char *settings);
 void scale_stop(void);
 

@@ -78,13 +78,32 @@ BOOL SCIsTailnetHost(NSString *host, NSArray *peers) {
     return [[parts objectAtIndex:0] integerValue] == 100 && second >= 64 && second <= 127;
 }
 
+static const NSInteger RemoteDesktopPort = 3389;
+
+NSInteger SCFreeBridgePort(NSDictionary *bridges) {
+    NSArray *used = [bridges allValues];
+    NSInteger port = RemoteDesktopPort + 1;
+    while ([used containsObject:[NSNumber numberWithInteger:port]])
+        port++;
+    return port;
+}
+
 NSData *SCEngineSettings(NSString *keyFile, NSString *server, NSString *hostname, NSString *authKey,
-                         NSInteger proxyPort) {
+                         NSInteger proxyPort, NSDictionary *bridges) {
+    NSMutableArray *list = [NSMutableArray array];
+    for (NSString *host in bridges) {
+        NSMutableDictionary *bridge = [NSMutableDictionary dictionary];
+        [bridge setObject:host forKey:@"host"];
+        [bridge setObject:[bridges objectForKey:host] forKey:@"port"];
+        [bridge setObject:[NSNumber numberWithInteger:RemoteDesktopPort] forKey:@"to"];
+        [list addObject:bridge];
+    }
     NSMutableDictionary *settings = [NSMutableDictionary dictionary];
     [settings setObject:keyFile forKey:@"key_file"];
     [settings setObject:server forKey:@"control_url"];
     [settings setObject:hostname forKey:@"hostname"];
     [settings setObject:[NSNumber numberWithInteger:proxyPort] forKey:@"proxy_port"];
+    [settings setObject:list forKey:@"bridges"];
     authKey = Trimmed(authKey);
     if (authKey.length > 0)
         [settings setObject:authKey forKey:@"auth_key"];
