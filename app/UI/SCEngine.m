@@ -2,6 +2,7 @@
 
 #import "SCInput.h"
 #import "SCLog.h"
+#import "SCMood.h"
 #import "SCSettings.h"
 #import "scale.h"
 
@@ -24,6 +25,7 @@ static void LogLine(const char *line) {
     dispatch_source_t _timer;
     NSData *_lastStatus;
     NSDate *_lastLook;
+    NSString *_lastMood;
     BOOL _runs;
 }
 
@@ -141,6 +143,11 @@ static void LogLine(const char *line) {
         return;
     _lastStatus = json;
     SCStatus *status = SCStatusFromJSON(json);
+    SCMood *mood = SCMoodFor(status, SCTestPassed);
+    NSString *line = [NSString stringWithFormat:@"%@ %@", mood.title, mood.detail];
+    if (![line isEqualToString:_lastMood])
+        SCLog(@"%@", line);
+    _lastMood = line;
     dispatch_async(dispatch_get_main_queue(), ^{
         self.status = status;
         [[NSNotificationCenter defaultCenter] postNotificationName:SCStatusDidChangeNotification

@@ -5,6 +5,7 @@
 #import "SCBrowserViewController.h"
 #import "SCDialog.h"
 #import "SCEngine.h"
+#import "SCGuideViewController.h"
 #import "SCLog.h"
 #import "SCLoginViewController.h"
 #import "SCRow.h"
@@ -15,6 +16,11 @@
 // Art pixels.
 static const CGFloat Surface = 82, HeaderHeight = 90, FooterHeight = 48, ShaftLeft = 30,
                      ShaftWidth = 21;
+
+static NSString *const SeeFailure = @"See what failed", *const DigToAddress = @"Dig to an address",
+                       *const ShowCode = @"Show the sign-in code",
+                       *const ShowGuide = @"How to use Mole",
+                       *const UseKey = @"Connect with an auth key";
 
 /// The ground, with the shaft that every tunnel starts from.
 @interface SCGroundView : UIView
@@ -64,8 +70,10 @@ static const CGFloat Surface = 82, HeaderHeight = 90, FooterHeight = 48, ShaftLe
     SCKey *_key;
     NSArray<SCKey *> *_footerKeys;
     NSMutableArray<SCRow *> *_rows;
-    NSArray<SCPeer *> *_peers; // those the rows show
+    NSArray<SCPeer *> *_peers;    // those the rows show
+    NSArray<NSString *> *_extras; // the titles of the rows after those
     SCDeed _deed;
+    NSDate *_deedDate; // since when the key does that
     BOOL _testing;
     NSString *_report;
     SCState _shownState;
@@ -94,8 +102,8 @@ static const CGFloat Surface = 82, HeaderHeight = 90, FooterHeight = 48, ShaftLe
     for (UIView *view in @[ _mole, _title, _detail, _key ])
         [_header addSubview:view];
     _footerKeys = @[
+        [SCKey keyWithTitle:@"Guide" target:self action:@selector(showGuide)],
         [SCKey keyWithTitle:@"Setup" target:self action:@selector(showSetup)],
-        [SCKey keyWithTitle:@"Safari" target:self action:@selector(showSafariHelp)],
         [SCKey keyWithTitle:@"Log" target:self action:@selector(showLog)]
     ];
     for (SCKey *key in _footerKeys)
@@ -166,6 +174,8 @@ static const CGFloat Surface = 82, HeaderHeight = 90, FooterHeight = 48, ShaftLe
     _mole.pose = mood.pose;
     _title.text = mood.title;
     _detail.text = mood.detail;
+    if (mood.deed != _deed)
+        _deedDate = [NSDate date];
     _deed = mood.deed;
     _key.title = mood.deedTitle;
     _key.hidden = mood.deed == SCDeedNone;
@@ -180,9 +190,9 @@ static const CGFloat Surface = 82, HeaderHeight = 90, FooterHeight = 48, ShaftLe
                title:peer.name
               detail:detail];
     }
-    NSString *extra = [self extraTitle:test state:status.state];
-    if (extra)
-        [self setRow:count++ style:SCRowDig title:extra detail:nil];
+    _extras = [self extrasFor:test state:status.state];
+    for (NSString *title in _extras)
+        [self setRow:count++ style:SCRowDig title:title detail:nil];
     while (_rows.count > count) {
         [_rows.lastObject removeFromSuperview];
         [_rows removeLastObject];
@@ -210,24 +220,24 @@ static const CGFloat Surface = 82, HeaderHeight = 90, FooterHeight = 48, ShaftLe
     row.detail = detail;
 }
 
-/// The last row: what else can be done now.
-- (NSString *)extraTitle:(SCTest)test state:(SCState)state {
+/// The last rows: what else can be done now.
+- (NSArray<NSString *> *)extrasFor:(SCTest)test state:(SCState)state {
     if (test == SCTestRunning)
-        return nil;
+        return @[];
     if (test == SCTestFailed)
-        return @"See what failed";
+        return @[ SeeFailure ];
     switch (state) {
     case SCStateRunning:
-        return @"Dig to an address";
+        return @[ DigToAddress ];
     case SCStateNeedsLogin:
-        return @"Show the sign-in code";
+        return @[ ShowCode, ShowGuide ];
     case SCStateConnecting:
-        return nil;
+        return @[ ShowGuide ];
     case SCStateStopped:
     case SCStateFailed:
-        return @"Connect with an auth key";
+        return @[ ShowGuide, UseKey ];
     }
-    return nil;
+    return @[];
 }
 
 #pragma mark - Actions
@@ -240,19 +250,23 @@ static const CGFloat Surface = 82, HeaderHeight = 90, FooterHeight = 48, ShaftLe
     NSUInteger index = [_rows indexOfObjectIdenticalTo:row];
     if (index < _peers.count)
         return [self open:_peers[index].name];
-    if (!SCSettings.selfTestPassed)
-        return [self showReport];
-    switch ([SCEngine shared].status.state) {
-    case SCStateRunning:
-        return [self askForAddress];
-    case SCStateNeedsLogin:
-        return [self showLogin];
-    default:
-        return [self askForKey];
-    }
+    NSString *extra = _extras[index - _peers.count];
+    if (extra == SeeFailure)
+        [self showReport];
+    else if (extra == DigToAddress)
+        [self askForAddress];
+    else if (extra == ShowCode)
+        [self showLogin];
+    else if (extra == ShowGuide)
+        [self showGuide];
+    else
+        [self askForKey];
 }
 
+/// Connect turns into Stop under the finger, so a second tap must not count.
 - (void)doDeed {
+    if (-[_deedDate timeIntervalSinceNow] < 1)
+        return;
     switch (_deed) {
     case SCDeedConnect:
         return [self connect];
@@ -321,18 +335,8 @@ static const CGFloat Surface = 82, HeaderHeight = 90, FooterHeight = 48, ShaftLe
           });
 }
 
-- (void)showSafariHelp {
-    NSString *address =
-        [NSString stringWithFormat:@"http://127.0.0.1:%ld/proxy.pac", (long)SCProxyPort];
-    [UIPasteboard generalPasteboard].string = address;
-    SCTell(
-        @"Reach your devices in Safari",
-        [NSString stringWithFormat:@"1. In Settings, open Wi-Fi and tap the (i) of your network.\n"
-                                   @"2. Under HTTP Proxy choose Auto and paste this address. It is "
-                                   @"copied already:\n%@\n"
-                                   @"3. In Mole's Setup, turn on Run in the background.\n\n"
-                                   @"Other websites stay as they were.",
-                                   address]);
+- (void)showGuide {
+    [self show:[[SCGuideViewController alloc] init]];
 }
 
 @end

@@ -20,10 +20,12 @@ First run: 29 Dec 2026, version 0.2.0. Log: `idevicesyslog --syslog-relay -m 'SC
 9. ☐ Go to another app for ten minutes and come back: it reconnects (background setting off).
 10. ☐ On another device `tailscale ping <iPad>`: direct, or through a relay (DERP)?
 11. ☐ Background setting on: still connected after half an hour in another app. Battery used?
-12. ☐ "Safari": does iOS 9 accept a proxy file from 127.0.0.1? Does Safari open a device by name, and other sites as before?
+12. ☐ Guide, "Use Safari": does iOS 9 accept a proxy file from 127.0.0.1? Does Safari open a device by name, and other sites as before?
 13. ☐ Auth key sign-in, with a one-day, single-use key.
 14. ☐ The look: the pixels are square and even, text is not cut off, and nothing overlaps, in portrait and landscape. The screens were never seen
     before this: on the PC they were only compiled.
+15. ☐ (0.2.1) Guide: every topic opens, scrolls, and shows no cut-off text.
+16. ☐ (0.2.1) A double tap on Connect does not stop it.
 
 ## Measured
 

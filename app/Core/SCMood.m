@@ -30,7 +30,7 @@ SCMood *SCMoodFor(SCStatus *status, SCTest test) {
     case SCStateConnecting:
         detail = status.message.length > 0
                      ? [@"Trying again: " stringByAppendingString:status.message]
-                     : @"Connecting";
+                     : @"Connecting, which can take a minute";
         return Mood(SCPoseDigging, @"Digging.", detail, SCDeedDisconnect, @"Stop");
     case SCStateNeedsLogin:
         return Mood(SCPoseWaiting, @"At the entrance.", @"Waiting for your approval",

@@ -1,3 +1,4 @@
+#import "SCGuide.h"
 #import "SCInput.h"
 #import "SCMood.h"
 #import "SCStatus.h"
@@ -137,8 +138,8 @@ static void TestMood(void) {
     CheckMood(SCMoodFor(running, SCTestPassed), SCPoseUp, @"The tunnel holds.",
               @"ipad3, 100.64.0.2", SCDeedDisconnect);
     SCStatus *status = Status(@"{\"state\":\"connecting\"}");
-    CheckMood(SCMoodFor(status, SCTestPassed), SCPoseDigging, @"Digging.", @"Connecting",
-              SCDeedDisconnect);
+    CheckMood(SCMoodFor(status, SCTestPassed), SCPoseDigging, @"Digging.",
+              @"Connecting, which can take a minute", SCDeedDisconnect);
     status = Status(@"{\"state\":\"connecting\",\"message\":\"no answer\"}");
     CheckMood(SCMoodFor(status, SCTestPassed), SCPoseDigging, @"Digging.",
               @"Trying again: no answer", SCDeedDisconnect);
@@ -157,7 +158,36 @@ static void TestMood(void) {
               @"The self-test failed, so it will not connect", SCDeedTest);
 }
 
-int main(void) {
+/// The guide quotes the mole; it must say what the mole really says.
+static void TestGuide(void) {
+    NSString *text = SCGuideMarkdown();
+    NSArray *states = @[ @"stopped", @"connecting", @"needs_login", @"running", @"failed" ];
+    for (NSString *state in states) {
+        NSString *json = [NSString stringWithFormat:@"{\"state\":\"%@\"}", state];
+        SCMood *mood = SCMoodFor(Status(json), SCTestPassed);
+        BOOL quoted = [text rangeOfString:mood.title].location != NSNotFound;
+        SCAssertEqual(quoted ? mood.title : nil, mood.title);
+    }
+    SCAssert(SCGuideTopics().count > 0);
+    for (SCTopic *topic in SCGuideTopics()) {
+        SCAssert(topic.title.length > 0 && topic.items.count > 0);
+        for (SCGuideItem *item in topic.items) {
+            SCAssert(item.title.length > 0 && item.text.length > 0);
+            SCAssertEqual(item.title.length <= 34 ? nil : item.title, nil); // one line in portrait
+            SCAssert(item.pose >= SCGuideNoPose && item.pose <= SCPoseRock);
+        }
+    }
+    SCTopic *safari = SCGuideTopicForSafari();
+    SCAssert([SCGuideTopics() containsObject:safari]);
+}
+
+int main(int argc, char **argv) {
+    if (argc > 1) { // for docs/guide.md
+        @autoreleasepool {
+            fputs([SCGuideMarkdown() UTF8String], stdout);
+        }
+        return 0;
+    }
     @autoreleasepool {
         TestStatus();
         TestServer();
@@ -167,6 +197,7 @@ int main(void) {
         TestSettings();
         TestSeen();
         TestMood();
+        TestGuide();
     }
     if (SCTestFailures == 0)
         puts("Core tests: all passed");
