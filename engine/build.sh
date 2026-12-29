@@ -18,11 +18,13 @@ export CC_armv7_apple_ios=$PWD/cc.sh AR_armv7_apple_ios=${AR:-llvm-ar} SDKROOT=$
 export IPHONEOS_DEPLOYMENT_TARGET=10.0
 cargo "+$RUST" build --locked --release -Zbuild-std=std,panic_unwind -Zjson-target-spec --target armv7-apple-ios.json
 mkdir -p out && rm -f out/*
-for f in shim.c probe/main.c; do ./cc.sh -Os -Wall -Werror -c "$f" -o "out/$(basename "$f" .c).o"; done
+for f in shim.c cond.c probe/main.c; do ./cc.sh -Os -Wall -Werror -fno-strict-aliasing -c "$f" -o "out/$(basename "$f" .c).o"; done
 cp target/armv7-apple-ios/release/libscale_engine.a out/
-"$AR_armv7_apple_ios" rs out/libscale_engine.a out/shim.o 2>/dev/null
+"$AR_armv7_apple_ios" rs out/libscale_engine.a out/shim.o out/cond.o 2>/dev/null
 
 "$LD" -arch armv7 -platform_version ios 9.0 9.3 -syslibroot "$SDK" -dead_strip -x -o out/scale-probe \
     out/main.o out/libscale_engine.a -framework CoreFoundation -framework Security \
     -lSystem -lresolv -liconv 2>&1 | grep -vE 'built for (iOS Simulator|newer iOS)' || true
+# Rust must use our condition variables (cond.c), not the system's.
+"${NM:-nm}" -u out/scale-probe 2>/dev/null | grep pthread_cond_signal && { echo "cond.c is not linked in" >&2; exit 1; }
 file out/scale-probe | grep 'Mach-O armv7'

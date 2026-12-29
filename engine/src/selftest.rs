@@ -4,7 +4,7 @@
 use std::{
     cell::Cell,
     fmt::Write,
-    sync::mpsc,
+    sync::{Arc, Condvar, Mutex, mpsc},
     time::{Duration, Instant, SystemTime},
 };
 
@@ -41,6 +41,8 @@ const SYSTEM: &[Check] = &[
     ("panic recovery", || std::panic::catch_unwind(|| panic!("on purpose, by the self-test")).is_err()),
     ("async runtime", async_runtime),
     ("log from a thread", || in_time(|| tracing::warn!("self-test: this line comes from another thread"))),
+    ("condition variables", || in_time(condition_variables)),
+    ("helper threads", || in_time(helper_threads)),
     ("random numbers", || in_time(|| assert_ne!(PersistState::default().node_key.as_bytes(), &[0; 32]))),
     ("timers", || in_time(|| wait(async { tokio::time::sleep(Duration::from_millis(20)).await }))),
     ("file work", || in_time(|| wait(async { tokio::fs::read_dir(std::env::temp_dir()).await.map(drop).unwrap() }))),
@@ -65,6 +67,49 @@ fn wait<T: Send + 'static>(work: impl Future<Output = T> + Send + 'static) -> T 
     let result = runtime.block_on(task).unwrap();
     runtime.shutdown_timeout(Duration::from_secs(1));
     result
+}
+
+/// Another thread wakes a sleeping one: with and without a time limit, which nobody should reach.
+fn condition_variables() {
+    #[cfg(target_os = "ios")]
+    for timed in [false, true] {
+        unsafe extern "C" {
+            fn scale_probe_system_cond(timed: bool) -> i32;
+        }
+        // Only to know. 0 would mean that cond.c is not needed.
+        tracing::warn!("self-test: iOS's own condition variable, timed {timed}: {}", unsafe { scale_probe_system_cond(timed) });
+    }
+    let shared = Arc::new((Mutex::new(0), Condvar::new()));
+    let other = shared.clone();
+    let thread = std::thread::spawn(move || {
+        let (turn, bell) = &*other;
+        for mine in [1, 3, 5] {
+            let mut turn = bell.wait_while(turn.lock().unwrap(), |turn| *turn != mine).unwrap();
+            *turn += 1;
+            bell.notify_all();
+        }
+    });
+    let (turn, bell) = &*shared;
+    for mine in [0, 2, 4] {
+        let limit = Duration::from_secs(5);
+        let (mut turn, late) = bell.wait_timeout_while(turn.lock().unwrap(), limit, |turn| *turn != mine).unwrap();
+        assert!(!late.timed_out());
+        *turn += 1;
+        bell.notify_one();
+    }
+    thread.join().unwrap();
+}
+
+/// tokio gives file work to threads that sleep in between. Slow means that they are not woken but wait for their limit.
+fn helper_threads() {
+    let start = Instant::now();
+    wait(async {
+        for _ in 0..5 {
+            tokio::task::spawn_blocking(|| ()).await.unwrap();
+            tokio::time::sleep(Duration::from_millis(5)).await;
+        }
+    });
+    assert!(start.elapsed() < Duration::from_millis(900), "{:?}", start.elapsed());
 }
 
 /// Made and read back: the same keys both times.
