@@ -8,7 +8,7 @@ Remote Desktop from a Windows PC **without Tailscale** to the computers in your 
 ## Use
 
 1. On the computers you want to control: Tailscale is running, and Remote Desktop is on. Windows Home cannot be controlled.
-2. Put `MoleForward.exe` in a folder of its own and open it.
+2. Download [MoleForward.zip](MoleForward.zip), choose Extract All, and open `MoleForward.exe` from the extracted folder.
 3. Open the link it shows and sign in with the same account.
 4. It prints a list, such as `127.0.0.1:3390 -> win10...`. Type that address into Remote Desktop Connection. Keep the window open.
 
@@ -29,8 +29,8 @@ The next start does not ask you to sign in again. `-server https://...` uses you
 - While it is open, every program on this PC can reach the listed ports. Other computers cannot.
 - `%AppData%\MoleForward` holds this PC's key. Do not share it.
 - It sends no logs to Tailscale. It does not update itself: raise `tailscale.com` in `go.mod` and build again.
-- Handing out the `.exe` needs the licence notices of the libraries in it.
+- Hand out the zip, not the `.exe` alone: it carries the licence notices of the libraries in it.
 
 ## Build
 
-`./build.sh` makes `out/MoleForward.exe`, on any system with Go. `./interop.sh` tests the Linux build against a real Headscale and peer.
+`./build.sh` makes `out/MoleForward.exe`, on any system with Go. `./package.sh` puts it in the zip with the licences. `./interop.sh` tests the Linux build against a real Headscale and peer.
