@@ -12,10 +12,11 @@ UIKit built on Linux with Theos, around a Rust engine (`engine/`). Read `docs/pl
 - `engine/vendor.sh`: recreate `engine/vendor/` after changing `engine/patches/`.
 - `engine/emulate.py`: the crypto self-test on an emulated armv7 CPU, from `engine/out/scale-probe`.
 - `engine/interop/run.sh`: the engine against a real Headscale and Tailscale peer on this PC. Run after any engine change.
+- `forwarder/build.sh`: `MoleForward.exe` for Windows, with its tests. `forwarder/interop.sh`: its Linux build against a real Headscale and peer.
 
 ## Layout
 
-`engine/` Rust, C interface in `scale.h` · `app/Core` logic, tested in `app/Tests` · `app/UI` screens, `SCEngine` wraps the C interface · classes start with `SC`. The look: `docs/design.md`, `SCArt`;
+`forwarder/` Go, for Windows, separate from the app · `engine/` Rust, C interface in `scale.h` · `app/Core` logic, tested in `app/Tests` · `app/UI` screens, `SCEngine` wraps the C interface · classes start with `SC`. The look: `docs/design.md`, `SCArt`;
 pictures come from `docs/mockups/src/export.py`. The app was called OldScale until 0.1.0.
 
 ## Rules

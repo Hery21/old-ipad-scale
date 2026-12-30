@@ -18,6 +18,7 @@ engine/build.sh    # the engine; minutes, only after it changed
 ./deploy.sh        # the app, onto the iPad over USB
 ```
 
+- [forwarder/](forwarder/README.md): the same idea for a Windows PC without Tailscale: one `.exe`, no installer
 - [docs/guide.md](docs/guide.md): how to use the app
 - [docs/research.md](docs/research.md): Tailscale, Headscale, the possible engines, what was proven
 - [docs/ipa-analysis.md](docs/ipa-analysis.md): what is inside the official 1.106.5 app

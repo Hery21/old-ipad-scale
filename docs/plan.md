@@ -42,6 +42,11 @@ If a check of the assembly fails, turn it off in `ring.patch` and use plain C, s
 - [x] A page for each device: remote desktop, web page
 - [ ] **(iPad)** Control Ubuntu and Windows with Microsoft Remote Desktop through Mole
 
+## M2c: Remote desktop from a Windows PC without Tailscale
+
+- [x] `forwarder/`: one program with Tailscale inside (`tsnet`), ports on 127.0.0.1 as in M2b. The Linux build is tested on the PC
+- [ ] Seen on Windows 11: sign in, then control Windows 10 and Ubuntu
+
 ## M3: Reaching other apps
 
 Three ways, cheapest first. Try each as a small experiment before choosing.
